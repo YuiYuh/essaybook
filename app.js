@@ -6,14 +6,14 @@ const PATTERN_CATEGORY = '通用句型';
 const KEY='essaybook-local-v1',CONFIG='essaybook-cloud-config-v1';
 const LOCAL_OWNER = 'essaybook-local-owner';
 const RECOVERY_PREFIX = 'essaybook-recovery-';
-const blank=()=>({schemaVersion:1,essays:[],phrases:[],favorites:[],reviews:{},collections:[]});
+const blank=()=>({schemaVersion:1,essays:[],phrases:[],favorites:[],reviews:{},collections:[],priorityRecall:{}});
 let data=loadData(), config=loadConfig(), db=null, user=null, synced=false, localDirty=false;
 let localRevision = 0;
 let contentDirty = false;
 let cloudError = '';
 let initialCloudPending = Boolean(config.url && config.key);
 const PHRASE_PAGE_SIZE = 40;
-let ui={page:new URLSearchParams(location.search).get('page') === 'patterns' ? 'patterns' : 'home',patternQuery:'',patternFormat:'',patternSection:'',challenge:null,essay:null,variant:'final',readMode:'cn',shown:{},phraseQuery:'',phraseFilter:'expressions',phraseLimit:PHRASE_PAGE_SIZE,essayFilter:'all',onlyFavorites:false,sentenceKind:'essay',sentenceFormat:'picture',sentenceSection:'opening',studySelection:new Set(),showStudySelection:false,studyList:[],studyResults:new Map(),studyIndex:0,studyTitle:'好句背诵',studyReturn:'phrases',reveal:false,typed:'',comparison:false,changesOnly:false};
+let ui={page:new URLSearchParams(location.search).get('page') === 'patterns' ? 'patterns' : 'home',patternQuery:'',patternFormat:'',patternSection:'',patternMode:'priority',priorityScope:'patterns',priorityFilter:'pending',priorityQuery:'',priorityFocusId:null,priorityReveal:false,priorityUndo:null,challenge:null,essay:null,variant:'final',readMode:'cn',shown:{},phraseQuery:'',phraseFilter:'expressions',phraseLimit:PHRASE_PAGE_SIZE,essayFilter:'all',onlyFavorites:false,sentenceKind:'essay',sentenceFormat:'picture',sentenceSection:'opening',studySelection:new Set(),showStudySelection:false,studyList:[],studyResults:new Map(),studyIndex:0,studyTitle:'好句背诵',studyReturn:'phrases',reveal:false,typed:'',comparison:false,changesOnly:false};
 function loadData(){try{return {...blank(),...JSON.parse(localStorage.getItem(KEY))}}catch{return blank()}}
 function loadConfig(){let stored={};try{stored=JSON.parse(localStorage.getItem(CONFIG))||{}}catch{}const preset=window.ESSAYBOOK_CLOUD||{};const ready=preset.key && !preset.key.startsWith('REPLACE_WITH_');return ready?{url:preset.url,key:preset.key}:stored}
 function recoveryKeys() {
@@ -115,6 +115,7 @@ const uniq=a=>[...new Set(a)];
 function showPage(page) {
   flushRoundTyping();
   if (page !== 'challenge') clearChallenge();
+  if (page !== 'patterns') {ui.priorityFocusId=null;ui.priorityReveal=false;}
   ui.page = page;
   ui.comparison = false;
   ui.changesOnly = false;
@@ -142,10 +143,12 @@ function draw() {
     const render = {home:renderHome,history:renderHistory,challenge:renderChallenge,essays:renderEssays,sentences:renderSentenceBank,patterns:renderPatterns,study:renderStudy,phrases:renderPhrases,favorites:renderFavorites,settings:renderSettings};
     $('#app').innerHTML = render[ui.page]();
     if (ui.page === 'phrases') attachPhraseSearch();
-    if (ui.page === 'patterns') attachPatternFilters();
+    if (ui.page === 'patterns' && $('#patternSearch')) attachPatternFilters();
+    if (ui.page === 'patterns' && $('#prioritySearch')) attachPrioritySearch();
   }
   if (ui.page === 'phrases') updatePhraseResults();
-  if (ui.page === 'patterns') updatePatterns();
+  if (ui.page === 'patterns' && $('#patternSearch')) updatePatterns();
+  if (ui.page === 'patterns' && $('#priorityList')) updatePriorityList();
   attach();
 }
 function layoutHeader(title, subtitle) {
@@ -166,6 +169,7 @@ function renderHome() {
     ${renderRoundResume()}
     ${renderDailyStudy()}
     <div class="home-tools" role="group" aria-label="学习工具">
+      ${btn('优先背诵 <span aria-hidden="true">→</span>', 'priorityOpen', 'ghost')}
       ${btn('按题型分类背诵 <span aria-hidden="true">→</span>', 'sentenceMode', 'ghost')}
       ${btn('随机默写 <span aria-hidden="true">→</span>', 'randomChallenge', 'ghost')}
       ${btn('按中文查替换表达 <span>→</span>', 'toPhrases', 'ghost')}
@@ -722,9 +726,175 @@ function renderPatternCard(card) {
   </article>`;
 }
 
+
+/* Priority recall. Rank learning value independently of mastery and keep reversible hide events. */
+function priorityRecallMap(snapshot) {
+  const map = snapshot?.priorityRecall;
+  return map && typeof map === 'object' && !Array.isArray(map) ?
+    Object.fromEntries(Object.entries(map).filter(([id,v])=>id && typeof v?.hidden==='boolean' && Number.isFinite(v.updatedAt))) : {};
+}
+function mergePriorityRecall(first, second) {
+  const result = new Map(Object.entries(priorityRecallMap(first)));
+  for (const [id, value] of Object.entries(priorityRecallMap(second))) {
+    const previous = result.get(id);
+    if (!previous || value.updatedAt > previous.updatedAt || (value.updatedAt === previous.updatedAt && !value.hidden)) result.set(id,value);
+  }
+  return Object.fromEntries(result);
+}
+function priorityIsHidden(id) {
+  return Object.hasOwn(data.priorityRecall || {},id) && data.priorityRecall[id]?.hidden===true;
+}
+function setPriorityHidden(id, hidden) {
+  if (!data.phrases.some(p=>p.id===id && isSentenceMaterial(p)) || priorityIsHidden(id)===hidden) return false;
+  const previous=priorityRecallMap(data)[id];
+  data.priorityRecall={...priorityRecallMap(data),[id]:{hidden,updatedAt:Math.max(Date.now(),(previous?.updatedAt||0)+1)}};
+  // A hide is practice state, not essay content. Do not overwrite another device's library update.
+  save({practiceOnly:true});
+  return true;
+}
+function priorityValue(card) {
+  const {phrase,frame,use,section}=card;
+  const text=(frame+' '+phrase.en).toLowerCase();
+  const adaptable=/entails? far more than|not only[\s\S]*but also|only (?:by|through|when)[\s\S]*can|rather than|the more[\s\S]*the (?:more|less)|it is imperative|what[\s\S]*(?:highlights|underscores|significance)|a combination of|serve[s]? as a bridge|bridge the gap|an integral part|strike a balance|enables?[\s\S]*to|take the initiative|taking[\s\S]*into account|is far from|sole measure|provides?[\s\S]*with|while some[\s\S]*others|may undermine|as [\s\S]{1,45} may seem/.test(text);
+  const common=/论证|原因|寓意|意义|必要|对比|建议|价值|结果|措施|总结|结论|转折|趋势|现象|影响/.test(use);
+  const task=/邀请|通知|要求|回应|回复|介绍|感谢|安排|报名|申请|求助/.test(use);
+  const core=phrase.study?.core===true;
+  const score=(isWritingPattern(phrase)?50:18)+(frame?10:0)+(adaptable?23:0)+(common?9:0)+(task?7:0)+(['body','closing'].includes(section)?5:0)+(core?7:0);
+  return {score,tier:score>=88?'必背':score>=70?'优先':'拓展',reason:adaptable?'可跨主题迁移':common?'核心写作功能':task?'常用应用文功能':core?'原有重点标记':'补充表达'};
+}
+function getPriorityCards() {
+  const unique=new Map();
+  for (const p of data.phrases) if (isSentenceMaterial(p) && (ui.priorityScope==='all'||isWritingPattern(p))) unique.set(p.id,p);
+  return [...unique.values()].map(p=>{
+    const card=patternDetails(p);return {...card,...priorityValue(card)};
+  }).sort((a,b)=>b.score-a.score || String(a.phrase.id).localeCompare(String(b.phrase.id),'en')).map((c,i)=>({...c,rank:i+1}));
+}
+function priorityVisible(cards=getPriorityCards()) {
+  const terms=normalizeSearch(ui.priorityQuery).split(' ').filter(Boolean);
+  return cards.filter(({phrase,frame,use,example,source})=>{
+    const hidden=priorityIsHidden(phrase.id);
+    if (ui.priorityFilter==='pending'&&hidden || ui.priorityFilter==='hidden'&&!hidden) return false;
+    const haystack=[phrase.en,phrase.zh,frame,use,example,source].map(normalizeSearch).join(' ');
+    return terms.every(t=>haystack.includes(t));
+  });
+}
+function renderPatternMode() {
+  return '<div class="priority-mode seg" role="group" aria-label="句型学习方式">'+
+    ['priority','category'].map((id,i)=>'<button type="button" data-action="priorityMode:'+id+'" class="'+(ui.patternMode===id?'on':'')+'" aria-pressed="'+(ui.patternMode===id)+'">'+['优先背诵','按题型分类'][i]+'</button>').join('')+'</div>';
+}
+function priorityButton(label,action,cls='',disabled=false) {
+  return '<button type="button" class="btn '+esc(cls)+'" data-action="'+esc(action)+'"'+(disabled?' disabled':'')+'>'+esc(label)+'</button>';
+}
+function priorityUndoHTML() {
+  return ui.priorityUndo?'<div class="priority-undo" role="status"><span>'+(ui.priorityUndo.hidden?'已隐藏，可随时恢复。':'已恢复到待背列表。')+'</span>'+priorityButton('撤销','priorityUndo','ghost')+'</div>':'';
+}
+function priorityPrompt(card) {return challengePrompt(card.phrase).text;}
+function priorityBadge(card) {
+  return '<span class="priority-badge '+(card.tier==='必背'?'essential':card.tier==='优先'?'important':'extra')+'">'+esc(card.tier)+'</span>';
+}
+function renderPriorityRow(card) {
+  const {phrase,rank,use,reason}=card;
+  const hidden=priorityIsHidden(phrase.id);
+  return '<article class="priority-row"><button type="button" class="priority-row-open" data-action="priorityFocus:'+esc(phrase.id)+'">'+
+    '<span class="priority-rank">#'+rank+'</span><span class="priority-row-copy"><span class="priority-card-meta">'+priorityBadge(card)+'<span>'+esc(use||reason)+'</span></span>'+
+    '<strong>'+esc(priorityPrompt(card))+'</strong><small>'+esc(isWritingPattern(phrase)?'通用句型':'高分句')+(hidden?' · 已隐藏':' · '+reason)+'</small></span><span aria-hidden="true" class="priority-arrow">›</span></button>'+
+    priorityButton(hidden?'恢复':'隐藏',(hidden?'priorityRestore:':'priorityHide:')+phrase.id,hidden?'soft':'ghost')+'</article>';
+}
+function renderPriorityFocus(card,cards) {
+  const {phrase,rank,frame,example,use,source,original,reason}=card;
+  const hidden=priorityIsHidden(phrase.id), queue=priorityVisible(cards);
+  const index=queue.findIndex(item=>item.phrase.id===phrase.id);
+  const field=(label,content)=>content?'<div class="priority-answer-field"><span>'+label+'</span><p lang="en">'+esc(content)+'</p></div>':'';
+  return '<div class="priority-focus"><div class="priority-focus-top">'+priorityButton('‹ 返回列表','priorityBack','ghost')+
+    '<span class="counter">排名 #'+rank+' / '+cards.length+' · 当前 '+(index+1)+'/'+queue.length+'</span></div>'+
+    priorityUndoHTML()+'<article class="priority-focus-card"><div class="priority-card-meta">'+priorityBadge(card)+'<span>'+esc(use||reason)+'</span>'+(hidden?'<span>已隐藏</span>':'')+'</div>'+
+    '<p class="priority-instruction">先看提示，在心里或口头主动回忆英文。</p><h1 class="priority-question" tabindex="-1">'+esc(priorityPrompt(card))+'</h1>'+
+    (ui.priorityReveal?'<div class="priority-answer" id="priorityAnswer">'+field('句型骨架',frame)+field('原句',original||phrase.en)+field('迁移例句',example)+(source?'<p class="secondary">来源：'+esc(source)+'</p>':'')+'</div>':'<div class="priority-blank">先尝试回忆，不急着看答案。</div>')+
+    '</article><div class="priority-focus-actions"><div class="priority-focus-main">'+priorityButton(ui.priorityReveal?'收起答案':'揭晓英文','priorityReveal',ui.priorityReveal?'soft':'primary')+
+    priorityButton(hidden?'恢复到待背':'背会了 · 隐藏',(hidden?'priorityRestore:':'priorityHide:')+phrase.id,ui.priorityReveal?'primary':'soft')+
+    '</div><div class="priority-focus-nav">'+priorityButton('‹ 上一句','priorityMove:-1','ghost',queue.length<2)+'<span class="secondary">不熟不必隐藏</span>'+
+    priorityButton('下一句 ›','priorityMove:1','ghost',queue.length<2)+'</div></div></div>';
+}
+function renderPriorityPage() {
+  const cards=getPriorityCards(), current=cards.find(c=>c.phrase.id===ui.priorityFocusId);
+  if (current&&priorityVisible(cards).some(c=>c.phrase.id===current.phrase.id)) return renderPriorityFocus(current,cards);
+  ui.priorityFocusId=null;ui.priorityReveal=false;
+  const hidden=cards.filter(c=>priorityIsHidden(c.phrase.id)).length,pending=cards.length-hidden;
+  const tab=(id,label,count)=>'<button type="button" data-action="priorityFilter:'+id+'" class="'+(ui.priorityFilter===id?'on':'')+'" aria-pressed="'+(ui.priorityFilter===id)+'">'+label+' <b>'+count+'</b></button>';
+  const scope=(id,label)=>'<button type="button" data-action="priorityScope:'+id+'" class="'+(ui.priorityScope===id?'on':'')+'" aria-pressed="'+(ui.priorityScope===id)+'">'+label+'</button>';
+  return '<div class="priority-page">'+layoutHeader('优先背诵','先背迁移价值最高的句型；背熟后隐藏，忘了随时恢复。')+renderPatternMode()+
+    '<section class="priority-summary"><div class="priority-summary-top"><div><div class="priority-kicker">当前待背</div><div class="priority-number">'+pending+'<small> / '+cards.length+' 句</small></div></div>'+
+    priorityButton('从最高优先开始','priorityStart','primary',!pending)+'</div><progress class="priority-progress" value="'+hidden+'" max="'+(cards.length||1)+'" aria-label="暂时隐藏进度"></progress>'+
+    '<p class="secondary">已隐藏 '+hidden+' 句 · 隐藏不等于永久掌握，建议隔天主动抽查。</p></section>'+priorityUndoHTML()+
+    '<div class="priority-controls"><div class="seg priority-scope" role="group" aria-label="背诵范围">'+scope('patterns','万能句型')+scope('all','全部好句')+'</div>'+
+    '<div class="seg priority-filters" role="group" aria-label="隐藏状态">'+tab('pending','待背',pending)+tab('hidden','已隐藏',hidden)+tab('all','全部',cards.length)+'</div>'+
+    '<input id="prioritySearch" class="search" type="search" placeholder="搜索中文、英文或句型" aria-label="搜索优先背诵" value="'+esc(ui.priorityQuery)+'"></div>'+
+    '<div class="priority-list-heading"><span id="priorityCount" class="counter" role="status"></span><details><summary>排序依据</summary><p>按通用性、写作功能、完整句型骨架及原有重点标记排序。同级按固定顺序排列；隐藏不改变排名。仅作学习建议，不预测考试分数。</p></details></div><div id="priorityList"></div></div>';
+}
+function updatePriorityList() {
+  const list=$('#priorityList');
+  if(!list)return;
+  const cards=getPriorityCards(),visible=priorityVisible(cards);
+  $('#priorityCount').textContent=visible.length+' 句 · 优先级从高到低';
+  list.innerHTML=visible.length?'<div class="priority-list">'+visible.map(renderPriorityRow).join('')+'</div>':
+    '<div class="empty"><strong>'+(ui.priorityQuery?'没有匹配的句子':ui.priorityFilter==='hidden'?'还没有隐藏的句子':ui.priorityFilter==='pending'&&cards.length?'当前范围已全部隐藏':'暂无可背的句型')+'</strong><p>'+
+    (ui.priorityQuery?'试试其他关键词。':ui.priorityFilter==='hidden'?'背熟后隐藏的句子会保留在这里。':ui.priorityFilter==='pending'&&cards.length?'切换到已隐藏，随时恢复忘记的句子。':'登录同步或导入学习资料后即可开始。')+'</p></div>';
+  list.querySelectorAll('[data-action]').forEach(e=>e.onclick=()=>act(e.dataset.action));
+}
+function attachPrioritySearch() {
+  const search=$('#prioritySearch');
+  onSearchInput(search,()=>{ui.priorityQuery=search.value;updatePriorityList();});
+}
+function priorityFocus(id) {
+  ui.priorityFocusId=id;ui.priorityReveal=false;draw();scrollTo(0,0);$('.priority-question')?.focus({preventScroll:true});
+}
+function handlePriorityAction(action) {
+  const [command,...parts]=action.split(':'),value=parts.join(':');
+  if(command==='priorityOpen'){
+    ui.patternMode='priority';ui.priorityFocusId=null;ui.priorityFilter='pending';ui.priorityQuery='';ui.essay=null;return showPage('patterns');
+  }
+  if(command==='priorityMode'){
+    ui.patternMode=value==='category'?'category':'priority';ui.priorityFocusId=null;ui.priorityReveal=false;return draw();
+  }
+  if(command==='priorityScope'||command==='priorityFilter'){
+    if(command==='priorityScope')ui.priorityScope=value==='all'?'all':'patterns';
+    else ui.priorityFilter=['pending','hidden','all'].includes(value)?value:'pending';
+    ui.priorityFocusId=null;ui.priorityReveal=false;return draw();
+  }
+  if(command==='priorityStart'){
+    ui.priorityFilter='pending';ui.priorityQuery='';const first=priorityVisible()[0];return first?priorityFocus(first.phrase.id):draw();
+  }
+  if(command==='priorityFocus')return priorityFocus(value);
+  if(command==='priorityBack'){ui.priorityFocusId=null;ui.priorityReveal=false;draw();return scrollTo(0,0);}
+  if(command==='priorityReveal'){ui.priorityReveal=!ui.priorityReveal;return draw();}
+  if(command==='priorityMove'){
+    const queue=priorityVisible(),i=queue.findIndex(c=>c.phrase.id===ui.priorityFocusId);
+    if(i<0||queue.length<2)return;
+    return priorityFocus(queue[(i+Number(value)+queue.length)%queue.length].phrase.id);
+  }
+  if(command==='priorityUndo'){
+    const undo=ui.priorityUndo;if(!undo)return;
+    setPriorityHidden(undo.id,!undo.hidden);ui.priorityUndo=null;return draw();
+  }
+  if(command==='priorityHide'||command==='priorityRestore'){
+    const hidden=command==='priorityHide',before=priorityVisible(),i=before.findIndex(c=>c.phrase.id===value);
+    if(!setPriorityHidden(value,hidden))return;
+    ui.priorityUndo={id:value,hidden};
+    if(ui.priorityFocusId===value){
+      const next=priorityVisible().filter(c=>c.phrase.id!==value);
+      ui.priorityFocusId=before.slice(i+1).find(c=>next.some(n=>n.phrase.id===c.phrase.id))?.phrase.id||next[0]?.phrase.id||null;
+      ui.priorityReveal=false;draw();scrollTo(0,0);return;
+    }
+    const scroll=window.scrollY;draw();scrollTo(0,scroll);
+  }
+}
+
+
 function renderPatterns() {
+  if (ui.patternMode === 'priority') return renderPriorityPage();
   return `<div class="recall-bank patterns-page">
     ${layoutHeader('万能句型', '先记句型骨架，再把例句里的场景换成自己的题目。')}
+    ${renderPatternMode()}
     <div class="toolbar pattern-filters">
       <input id="patternSearch" class="search" type="search" aria-label="搜索万能句型" placeholder="搜索中文或英文" value="${esc(ui.patternQuery)}">
       <select id="patternFormat" class="select" aria-label="写作题型"></select>
@@ -1376,6 +1546,7 @@ function handleRecallAction(action) {
   if (command === 'recallAll') startCategoryStudy(bank.cards, bank);
 }
 function act(action) {
+  if (action.startsWith('priority')) return handlePriorityAction(action);
   if (action.startsWith('recall')) return handleRecallAction(action);
   if (action.startsWith('togglePara:')) {
     const index = Number(action.slice('togglePara:'.length));
@@ -1758,7 +1929,7 @@ function attachEditorLookup(editor) {
   });
 }
 function extractSentences(){const e=data.essays.find(x=>x.id===ui.essay);if(!e)return;let sentences=(e[ui.variant]||'').split(/(?<=[.!?])\s+/).map(s=>s.trim()).filter(s=>s.length>22).slice(0,35);dialog('提取句子到背诵库',`<p class="sub">选择想加入背诵库的句子。中文提示可以稍后自行填写。</p><div style="max-height:330px;overflow:auto">${sentences.map((s,i)=>`<label style="display:block;font-size:13px;line-height:1.8;padding:7px;border-bottom:1px solid #eee"><input type="checkbox" class="sentenceCheck" value="${i}"/> ${esc(s)}</label>`).join('')}</div><button class="btn primary" id="addSentences">加入所选句子</button>`);$('#addSentences').onclick=()=>{let ids=[...document.querySelectorAll('.sentenceCheck:checked')].map(e=>+e.value);for(let i of ids)data.phrases.unshift({id:'custom-'+Date.now()+'-'+i,en:sentences[i],zh:'（请补充中文提示）',example:'',category:'高分句',topic:e.topic,origin:e.year+' '+e.title,status:'待审核'});save();$('#dialogHost').innerHTML='';toast(`添加了 ${ids.length} 句`);draw()}}
-$('#importFile').onchange=async e=>{let file=e.target.files[0];if(!file)return;try{let imported=JSON.parse(await file.text());if(!Array.isArray(imported.essays)||!Array.isArray(imported.phrases))throw Error('不是有效的EssayBook数据文件');if(data.essays.length&&!confirm('导入将合并已有内容（同ID的文章使用导入版本），继续吗？'))return;data.essays=[...data.essays.filter(x=>!imported.essays.some(y=>y.id===x.id)),...imported.essays];data.phrases=[...data.phrases.filter(x=>!imported.phrases.some(y=>y.id===x.id)),...imported.phrases];data.favorites=uniq([...(data.favorites||[]),...(imported.favorites||[])]);Object.assign(data, mergePractice(data, imported));const checkpoint=newestCheckpoint(data,imported);if(checkpoint)data.practiceCheckpoint=checkpoint;save();toast(`成功导入 ${imported.essays.length} 篇作文、${imported.phrases.length} 条素材`);draw()}catch(err){toast('导入失败：'+err.message)}finally{e.target.value=''}};
+$('#importFile').onchange=async e=>{let file=e.target.files[0];if(!file)return;try{let imported=JSON.parse(await file.text());if(!Array.isArray(imported.essays)||!Array.isArray(imported.phrases))throw Error('不是有效的EssayBook数据文件');if(data.essays.length&&!confirm('导入将合并已有内容（同ID的文章使用导入版本），继续吗？'))return;data.essays=[...data.essays.filter(x=>!imported.essays.some(y=>y.id===x.id)),...imported.essays];data.phrases=[...data.phrases.filter(x=>!imported.phrases.some(y=>y.id===x.id)),...imported.phrases];data.favorites=uniq([...(data.favorites||[]),...(imported.favorites||[])]);Object.assign(data, mergePractice(data, imported));data.priorityRecall=mergePriorityRecall(data,imported);const checkpoint=newestCheckpoint(data,imported);if(checkpoint)data.practiceCheckpoint=checkpoint;save();toast(`成功导入 ${imported.essays.length} 篇作文、${imported.phrases.length} 条素材`);draw()}catch(err){toast('导入失败：'+err.message)}finally{e.target.value=''}};
 $('#openSettings').onclick=()=>showPage('settings');
 async function getCloudUser() {
   const { data: result, error } = await db.auth.getUser();
@@ -1790,10 +1961,10 @@ async function initCloud(){
     const accountChanged=user?.id!==session.user.id;
     const practiceOpen=['study', 'challenge'].includes(ui.page);
     user=session.user;
-    if(accountChanged){closeActivePractice();clearStudySelection();synced=false;cloudError='';if(practiceOpen)draw()}
+    if(accountChanged){closeActivePractice();clearStudySelection();ui.priorityFocusId=null;ui.priorityUndo=null;ui.priorityReveal=false;synced=false;cloudError='';if(practiceOpen)draw()}
     setTimeout(()=>cloudLoad(false),0)
    }
-   if(event==='SIGNED_OUT'){closeActivePractice();clearStudySelection();user=null;synced=false;cloudError='';draw()}
+   if(event==='SIGNED_OUT'){closeActivePractice();clearStudySelection();ui.priorityFocusId=null;ui.priorityUndo=null;ui.priorityReveal=false;user=null;synced=false;cloudError='';draw()}
   });
   draw();
  }catch(e){reportCloudError('连接失败',e)}
@@ -1852,7 +2023,8 @@ async function writeCloudSnapshot(owner, explicit) {
       if (cloudData && (data.practiceLog || cloudData.practiceLog)) {
         Object.assign(snapshot, mergePractice(cloudData, data));
       }
-      const checkpoint = newestCheckpoint(cloudData || {}, data);
+      snapshot.priorityRecall = mergePriorityRecall(cloudData || {}, data);
+       const checkpoint = newestCheckpoint(cloudData || {}, data);
       if (checkpoint) snapshot.practiceCheckpoint = checkpoint;
       const previousStamp = Date.parse(remote?.updated_at);
       const stamp = new Date(Math.max(Date.now(), Number.isFinite(previousStamp) ? previousStamp + 1 : 0)).toISOString();
@@ -1880,7 +2052,7 @@ async function writeCloudSnapshot(owner, explicit) {
       contentDirty = false;
       synced = true;
       cloudError = '';
-      if (changed && ['home', 'history'].includes(ui.page)) draw();
+      if (changed && ['home', 'history', 'patterns'].includes(ui.page)) draw();
       else refreshCloudStatus();
       if (explicit) toast('✓ 云端同步成功');
       return;
@@ -1912,7 +2084,12 @@ async function cloudLoad(explicit=false){
     Object.assign(incoming, merged);
    }
    if (previousOwner === owner) {
-    const checkpoint = newestCheckpoint(incoming, data);
+    const mergedPriority = mergePriorityRecall(incoming, data);
+     if (!sameSnapshot(incoming.priorityRecall, mergedPriority)) {
+      incoming.priorityRecall = mergedPriority;
+      uploadPractice = true;
+     }
+     const checkpoint = newestCheckpoint(incoming, data);
     if (checkpoint && !sameSnapshot(checkpoint, incoming.practiceCheckpoint)) {
      incoming.practiceCheckpoint = checkpoint;
      uploadPractice = true;
@@ -1921,8 +2098,8 @@ async function cloudLoad(explicit=false){
    if (!sameSnapshot(data, incoming)) {
     const onlyPracticeChanged = previousOwner === owner &&
       (data.practiceLog || sameSnapshot(data.reviews, incoming.reviews)) &&
-      sameSnapshot({...data, reviews:null, practiceLog:null, practiceCheckpoint:null},
-        {...incoming, reviews:null, practiceLog:null, practiceCheckpoint:null});
+      sameSnapshot({...data, reviews:null, practiceLog:null, practiceCheckpoint:null, priorityRecall:null},
+        {...incoming, reviews:null, practiceLog:null, practiceCheckpoint:null, priorityRecall:null});
     if (!onlyPracticeChanged && !sameSnapshot(data, blank())) saveRecoveryCopy(data);
     saveLocal(incoming);
     data = incoming;
@@ -1936,7 +2113,7 @@ async function cloudLoad(explicit=false){
   else{synced=true;cloudError='';draw()}
  }catch(e){if(user?.id===owner)reportCloudError('同步失败',e)}
 }
-async function signOut(){if(db)await db.auth.signOut();closeActivePractice();clearStudySelection();user=null;synced=false;cloudError='';draw()}
+async function signOut(){if(db)await db.auth.signOut();closeActivePractice();clearStudySelection();ui.priorityFocusId=null;ui.priorityUndo=null;ui.priorityReveal=false;user=null;synced=false;cloudError='';draw()}
 if(initialCloudPending)window.addEventListener('load',async()=>{
  try{await initCloud()}finally{initialCloudPending=false}
 });
