@@ -1,7 +1,1812 @@
 /* EssayBook: public application shell. Private writing data is never bundled here. */
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const NAMES={home:'首页',history:'背诵记录',challenge:'随机默写',essays:'我的作文',sentences:'分类背诵',patterns:'万能句型',study:'好句背诵',phrases:'替换表达',favorites:'我的收藏',settings:'设置'};
-const NAV=['home','essays','sentences','patterns','phrases','favorites'];
+const NAMES={home:'首页',history:'背诵记录',challenge:'随机默写',essays:'我的作文',sentences:'分类背诵',patterns:'万能句型',life:'生活用词',study:'好句背诵',phrases:'替换表达',favorites:'我的收藏',settings:'设置'};
+const NAV=['home','essays','sentences','patterns','life','phrases','favorites'];
+const LIFE_WORDS = [
+  {
+    "id": "life-v1-02-01",
+    "rank": 1,
+    "tier": "必背",
+    "topic": "交通出行与新能源汽车",
+    "zh": "新能源汽车",
+    "en": "new energy vehicle (NEV)",
+    "collocation": "sales of new energy vehicles"
+  },
+  {
+    "id": "life-v1-01-01",
+    "rank": 2,
+    "tier": "必背",
+    "topic": "家居用品与日常生活",
+    "zh": "冰箱",
+    "en": "refrigerator / fridge",
+    "collocation": "buy a new refrigerator"
+  },
+  {
+    "id": "life-v1-04-01",
+    "rank": 3,
+    "tier": "必背",
+    "topic": "电子产品与数字生活",
+    "zh": "智能手机",
+    "en": "smartphone",
+    "collocation": "spend time on smartphones"
+  },
+  {
+    "id": "life-v1-05-01",
+    "rank": 4,
+    "tier": "必背",
+    "topic": "校园教育与求职",
+    "zh": "图书馆",
+    "en": "library",
+    "collocation": "study in the library"
+  },
+  {
+    "id": "life-v1-07-01",
+    "rank": 5,
+    "tier": "必背",
+    "topic": "环境保护与公共设施",
+    "zh": "垃圾分类",
+    "en": "waste sorting",
+    "collocation": "promote waste sorting"
+  },
+  {
+    "id": "life-v1-06-01",
+    "rank": 6,
+    "tier": "必背",
+    "topic": "健康运动与养老",
+    "zh": "养老院",
+    "en": "nursing home",
+    "collocation": "visit a nursing home"
+  },
+  {
+    "id": "life-v1-03-01",
+    "rank": 7,
+    "tier": "必背",
+    "topic": "消费购物与餐饮",
+    "zh": "超市",
+    "en": "supermarket",
+    "collocation": "shop at a supermarket"
+  },
+  {
+    "id": "life-v1-10-01",
+    "rank": 8,
+    "tier": "必背",
+    "topic": "图画事物与常用动作",
+    "zh": "长椅",
+    "en": "bench",
+    "collocation": "sit on a bench"
+  },
+  {
+    "id": "life-v1-08-01",
+    "rank": 9,
+    "tier": "必背",
+    "topic": "文化传承与旅游活动",
+    "zh": "龙舟",
+    "en": "dragon boat",
+    "collocation": "take part in a dragon boat race"
+  },
+  {
+    "id": "life-v1-09-01",
+    "rank": 10,
+    "tier": "必背",
+    "topic": "家庭、社会与职业",
+    "zh": "邻居",
+    "en": "neighbor / neighbour",
+    "collocation": "get along with neighbors"
+  },
+  {
+    "id": "life-v1-02-02",
+    "rank": 11,
+    "tier": "必背",
+    "topic": "交通出行与新能源汽车",
+    "zh": "电动汽车",
+    "en": "electric vehicle (EV)",
+    "collocation": "drive an electric vehicle"
+  },
+  {
+    "id": "life-v1-01-02",
+    "rank": 12,
+    "tier": "必背",
+    "topic": "家居用品与日常生活",
+    "zh": "空调",
+    "en": "air conditioner",
+    "collocation": "install an air conditioner"
+  },
+  {
+    "id": "life-v1-04-02",
+    "rank": 13,
+    "tier": "必背",
+    "topic": "电子产品与数字生活",
+    "zh": "平板电脑",
+    "en": "tablet",
+    "collocation": "read books on a tablet"
+  },
+  {
+    "id": "life-v1-05-02",
+    "rank": 14,
+    "tier": "必背",
+    "topic": "校园教育与求职",
+    "zh": "教学楼",
+    "en": "teaching building",
+    "collocation": "enter the teaching building"
+  },
+  {
+    "id": "life-v1-07-02",
+    "rank": 15,
+    "tier": "必背",
+    "topic": "环境保护与公共设施",
+    "zh": "可回收垃圾",
+    "en": "recyclable waste",
+    "collocation": "separate recyclable waste"
+  },
+  {
+    "id": "life-v1-06-02",
+    "rank": 16,
+    "tier": "必背",
+    "topic": "健康运动与养老",
+    "zh": "老年人",
+    "en": "older adults / the elderly",
+    "collocation": "provide support for older adults"
+  },
+  {
+    "id": "life-v1-03-02",
+    "rank": 17,
+    "tier": "必背",
+    "topic": "消费购物与餐饮",
+    "zh": "便利店",
+    "en": "convenience store",
+    "collocation": "visit a convenience store"
+  },
+  {
+    "id": "life-v1-10-02",
+    "rank": 18,
+    "tier": "必背",
+    "topic": "图画事物与常用动作",
+    "zh": "双肩包",
+    "en": "backpack",
+    "collocation": "carry a backpack"
+  },
+  {
+    "id": "life-v1-08-02",
+    "rank": 19,
+    "tier": "必背",
+    "topic": "文化传承与旅游活动",
+    "zh": "非物质文化遗产",
+    "en": "intangible cultural heritage",
+    "collocation": "preserve intangible cultural heritage"
+  },
+  {
+    "id": "life-v1-09-02",
+    "rank": 20,
+    "tier": "必背",
+    "topic": "家庭、社会与职业",
+    "zh": "独生子女",
+    "en": "only child",
+    "collocation": "grow up as an only child"
+  },
+  {
+    "id": "life-v1-02-03",
+    "rank": 21,
+    "tier": "必背",
+    "topic": "交通出行与新能源汽车",
+    "zh": "充电桩",
+    "en": "EV charger / charging point",
+    "collocation": "install more EV chargers"
+  },
+  {
+    "id": "life-v1-01-03",
+    "rank": 22,
+    "tier": "必背",
+    "topic": "家居用品与日常生活",
+    "zh": "洗衣机",
+    "en": "washing machine",
+    "collocation": "use a washing machine"
+  },
+  {
+    "id": "life-v1-04-03",
+    "rank": 23,
+    "tier": "必背",
+    "topic": "电子产品与数字生活",
+    "zh": "笔记本电脑",
+    "en": "laptop",
+    "collocation": "work on a laptop"
+  },
+  {
+    "id": "life-v1-05-03",
+    "rank": 24,
+    "tier": "必背",
+    "topic": "校园教育与求职",
+    "zh": "宿舍",
+    "en": "dormitory",
+    "collocation": "live in a dormitory"
+  },
+  {
+    "id": "life-v1-07-03",
+    "rank": 25,
+    "tier": "必背",
+    "topic": "环境保护与公共设施",
+    "zh": "塑料袋",
+    "en": "plastic bag",
+    "collocation": "reduce the use of plastic bags"
+  },
+  {
+    "id": "life-v1-06-03",
+    "rank": 26,
+    "tier": "必背",
+    "topic": "健康运动与养老",
+    "zh": "健身房",
+    "en": "gym",
+    "collocation": "work out at the gym"
+  },
+  {
+    "id": "life-v1-03-03",
+    "rank": 27,
+    "tier": "必背",
+    "topic": "消费购物与餐饮",
+    "zh": "购物中心",
+    "en": "shopping mall",
+    "collocation": "go to a shopping mall"
+  },
+  {
+    "id": "life-v1-10-03",
+    "rank": 28,
+    "tier": "必背",
+    "topic": "图画事物与常用动作",
+    "zh": "行李箱",
+    "en": "suitcase",
+    "collocation": "drag a suitcase"
+  },
+  {
+    "id": "life-v1-08-03",
+    "rank": 29,
+    "tier": "必背",
+    "topic": "文化传承与旅游活动",
+    "zh": "传统习俗",
+    "en": "traditional custom",
+    "collocation": "keep traditional customs alive"
+  },
+  {
+    "id": "life-v1-09-03",
+    "rank": 30,
+    "tier": "必背",
+    "topic": "家庭、社会与职业",
+    "zh": "家庭聚会",
+    "en": "family gathering",
+    "collocation": "attend a family gathering"
+  },
+  {
+    "id": "life-v1-02-04",
+    "rank": 31,
+    "tier": "必背",
+    "topic": "交通出行与新能源汽车",
+    "zh": "充电站",
+    "en": "charging station",
+    "collocation": "build more charging stations"
+  },
+  {
+    "id": "life-v1-01-04",
+    "rank": 32,
+    "tier": "必背",
+    "topic": "家居用品与日常生活",
+    "zh": "家用电器",
+    "en": "household appliances",
+    "collocation": "energy-efficient household appliances"
+  },
+  {
+    "id": "life-v1-04-04",
+    "rank": 33,
+    "tier": "必背",
+    "topic": "电子产品与数字生活",
+    "zh": "智能手表",
+    "en": "smartwatch",
+    "collocation": "track exercise with a smartwatch"
+  },
+  {
+    "id": "life-v1-05-04",
+    "rank": 34,
+    "tier": "必背",
+    "topic": "校园教育与求职",
+    "zh": "操场",
+    "en": "sports ground",
+    "collocation": "exercise on the sports ground"
+  },
+  {
+    "id": "life-v1-07-04",
+    "rank": 35,
+    "tier": "必背",
+    "topic": "环境保护与公共设施",
+    "zh": "太阳能板",
+    "en": "solar panel",
+    "collocation": "install solar panels"
+  },
+  {
+    "id": "life-v1-06-04",
+    "rank": 36,
+    "tier": "必背",
+    "topic": "健康运动与养老",
+    "zh": "跑步机",
+    "en": "treadmill",
+    "collocation": "run on a treadmill"
+  },
+  {
+    "id": "life-v1-03-04",
+    "rank": 37,
+    "tier": "必背",
+    "topic": "消费购物与餐饮",
+    "zh": "食堂",
+    "en": "canteen",
+    "collocation": "eat in the school canteen"
+  },
+  {
+    "id": "life-v1-10-04",
+    "rank": 38,
+    "tier": "必背",
+    "topic": "图画事物与常用动作",
+    "zh": "相机",
+    "en": "camera",
+    "collocation": "take photos with a camera"
+  },
+  {
+    "id": "life-v1-08-04",
+    "rank": 39,
+    "tier": "必背",
+    "topic": "文化传承与旅游活动",
+    "zh": "手工艺品",
+    "en": "handicraft",
+    "collocation": "buy traditional handicrafts"
+  },
+  {
+    "id": "life-v1-09-04",
+    "rank": 40,
+    "tier": "必背",
+    "topic": "家庭、社会与职业",
+    "zh": "托儿所",
+    "en": "daycare center",
+    "collocation": "send a child to a daycare center"
+  },
+  {
+    "id": "life-v1-02-05",
+    "rank": 41,
+    "tier": "必背",
+    "topic": "交通出行与新能源汽车",
+    "zh": "混合动力汽车",
+    "en": "hybrid vehicle",
+    "collocation": "choose a hybrid vehicle"
+  },
+  {
+    "id": "life-v1-01-05",
+    "rank": 42,
+    "tier": "必背",
+    "topic": "家居用品与日常生活",
+    "zh": "微波炉",
+    "en": "microwave oven",
+    "collocation": "heat food in a microwave oven"
+  },
+  {
+    "id": "life-v1-04-05",
+    "rank": 43,
+    "tier": "必背",
+    "topic": "电子产品与数字生活",
+    "zh": "耳机",
+    "en": "headphones",
+    "collocation": "wear headphones"
+  },
+  {
+    "id": "life-v1-05-05",
+    "rank": 44,
+    "tier": "必背",
+    "topic": "校园教育与求职",
+    "zh": "实验室",
+    "en": "laboratory",
+    "collocation": "work in a laboratory"
+  },
+  {
+    "id": "life-v1-07-05",
+    "rank": 45,
+    "tier": "必背",
+    "topic": "环境保护与公共设施",
+    "zh": "风力发电机",
+    "en": "wind turbine",
+    "collocation": "build wind turbines"
+  },
+  {
+    "id": "life-v1-06-05",
+    "rank": 46,
+    "tier": "必背",
+    "topic": "健康运动与养老",
+    "zh": "轮椅",
+    "en": "wheelchair",
+    "collocation": "use a wheelchair"
+  },
+  {
+    "id": "life-v1-03-05",
+    "rank": 47,
+    "tier": "必背",
+    "topic": "消费购物与餐饮",
+    "zh": "外卖（餐食）",
+    "en": "takeaway / takeout food",
+    "collocation": "order takeout food"
+  },
+  {
+    "id": "life-v1-10-05",
+    "rank": 48,
+    "tier": "必背",
+    "topic": "图画事物与常用动作",
+    "zh": "镜子",
+    "en": "mirror",
+    "collocation": "look in the mirror"
+  },
+  {
+    "id": "life-v1-08-05",
+    "rank": 49,
+    "tier": "必背",
+    "topic": "文化传承与旅游活动",
+    "zh": "剪纸",
+    "en": "paper cutting",
+    "collocation": "learn the art of paper cutting"
+  },
+  {
+    "id": "life-v1-09-05",
+    "rank": 50,
+    "tier": "必背",
+    "topic": "家庭、社会与职业",
+    "zh": "父母",
+    "en": "parents",
+    "collocation": "spend time with one's parents"
+  },
+  {
+    "id": "life-v1-02-06",
+    "rank": 51,
+    "tier": "优先",
+    "topic": "交通出行与新能源汽车",
+    "zh": "共享单车",
+    "en": "shared bicycle",
+    "collocation": "ride a shared bicycle"
+  },
+  {
+    "id": "life-v1-01-06",
+    "rank": 52,
+    "tier": "优先",
+    "topic": "家居用品与日常生活",
+    "zh": "电饭煲",
+    "en": "rice cooker",
+    "collocation": "cook rice with a rice cooker"
+  },
+  {
+    "id": "life-v1-04-06",
+    "rank": 53,
+    "tier": "优先",
+    "topic": "电子产品与数字生活",
+    "zh": "充电宝",
+    "en": "power bank",
+    "collocation": "carry a power bank"
+  },
+  {
+    "id": "life-v1-05-06",
+    "rank": 54,
+    "tier": "优先",
+    "topic": "校园教育与求职",
+    "zh": "讲座",
+    "en": "lecture",
+    "collocation": "attend a lecture"
+  },
+  {
+    "id": "life-v1-07-06",
+    "rank": 55,
+    "tier": "优先",
+    "topic": "环境保护与公共设施",
+    "zh": "可再生能源",
+    "en": "renewable energy",
+    "collocation": "invest in renewable energy"
+  },
+  {
+    "id": "life-v1-06-06",
+    "rank": 56,
+    "tier": "优先",
+    "topic": "健康运动与养老",
+    "zh": "拐杖",
+    "en": "walking stick / cane",
+    "collocation": "walk with a cane"
+  },
+  {
+    "id": "life-v1-03-06",
+    "rank": 57,
+    "tier": "优先",
+    "topic": "消费购物与餐饮",
+    "zh": "外卖配送",
+    "en": "food delivery",
+    "collocation": "use food delivery services"
+  },
+  {
+    "id": "life-v1-10-06",
+    "rank": 58,
+    "tier": "优先",
+    "topic": "图画事物与常用动作",
+    "zh": "梯子",
+    "en": "ladder",
+    "collocation": "climb a ladder"
+  },
+  {
+    "id": "life-v1-08-06",
+    "rank": 59,
+    "tier": "优先",
+    "topic": "文化传承与旅游活动",
+    "zh": "书法",
+    "en": "calligraphy",
+    "collocation": "practice Chinese calligraphy"
+  },
+  {
+    "id": "life-v1-09-06",
+    "rank": 60,
+    "tier": "优先",
+    "topic": "家庭、社会与职业",
+    "zh": "社区服务",
+    "en": "community service",
+    "collocation": "take part in community service"
+  },
+  {
+    "id": "life-v1-02-07",
+    "rank": 61,
+    "tier": "优先",
+    "topic": "交通出行与新能源汽车",
+    "zh": "地铁",
+    "en": "subway / metro",
+    "collocation": "take the subway"
+  },
+  {
+    "id": "life-v1-01-07",
+    "rank": 62,
+    "tier": "优先",
+    "topic": "家居用品与日常生活",
+    "zh": "吸尘器",
+    "en": "vacuum cleaner",
+    "collocation": "clean the floor with a vacuum cleaner"
+  },
+  {
+    "id": "life-v1-04-07",
+    "rank": 63,
+    "tier": "优先",
+    "topic": "电子产品与数字生活",
+    "zh": "无人机",
+    "en": "drone",
+    "collocation": "operate a drone"
+  },
+  {
+    "id": "life-v1-05-07",
+    "rank": 64,
+    "tier": "优先",
+    "topic": "校园教育与求职",
+    "zh": "奖学金",
+    "en": "scholarship",
+    "collocation": "receive a scholarship"
+  },
+  {
+    "id": "life-v1-07-07",
+    "rank": 65,
+    "tier": "优先",
+    "topic": "环境保护与公共设施",
+    "zh": "空气污染",
+    "en": "air pollution",
+    "collocation": "reduce air pollution"
+  },
+  {
+    "id": "life-v1-06-07",
+    "rank": 66,
+    "tier": "优先",
+    "topic": "健康运动与养老",
+    "zh": "体检",
+    "en": "medical checkup",
+    "collocation": "have a medical checkup"
+  },
+  {
+    "id": "life-v1-03-07",
+    "rank": 67,
+    "tier": "优先",
+    "topic": "消费购物与餐饮",
+    "zh": "快递包裹",
+    "en": "parcel / package",
+    "collocation": "receive a parcel"
+  },
+  {
+    "id": "life-v1-10-07",
+    "rank": 68,
+    "tier": "优先",
+    "topic": "图画事物与常用动作",
+    "zh": "路标",
+    "en": "road sign",
+    "collocation": "follow the road signs"
+  },
+  {
+    "id": "life-v1-08-07",
+    "rank": 69,
+    "tier": "优先",
+    "topic": "文化传承与旅游活动",
+    "zh": "博物馆",
+    "en": "museum",
+    "collocation": "visit a museum"
+  },
+  {
+    "id": "life-v1-09-07",
+    "rank": 70,
+    "tier": "优先",
+    "topic": "家庭、社会与职业",
+    "zh": "慈善机构",
+    "en": "charity",
+    "collocation": "donate to a charity"
+  },
+  {
+    "id": "life-v1-02-08",
+    "rank": 71,
+    "tier": "优先",
+    "topic": "交通出行与新能源汽车",
+    "zh": "高铁",
+    "en": "high-speed rail",
+    "collocation": "travel by high-speed rail"
+  },
+  {
+    "id": "life-v1-01-08",
+    "rank": 72,
+    "tier": "优先",
+    "topic": "家居用品与日常生活",
+    "zh": "扫地机器人",
+    "en": "robot vacuum cleaner",
+    "collocation": "use a robot vacuum cleaner"
+  },
+  {
+    "id": "life-v1-04-08",
+    "rank": 73,
+    "tier": "优先",
+    "topic": "电子产品与数字生活",
+    "zh": "人工智能",
+    "en": "artificial intelligence (AI)",
+    "collocation": "apply artificial intelligence"
+  },
+  {
+    "id": "life-v1-05-08",
+    "rank": 74,
+    "tier": "优先",
+    "topic": "校园教育与求职",
+    "zh": "学生社团",
+    "en": "student club",
+    "collocation": "join a student club"
+  },
+  {
+    "id": "life-v1-07-08",
+    "rank": 75,
+    "tier": "优先",
+    "topic": "环境保护与公共设施",
+    "zh": "污水",
+    "en": "wastewater",
+    "collocation": "treat wastewater"
+  },
+  {
+    "id": "life-v1-06-08",
+    "rank": 76,
+    "tier": "优先",
+    "topic": "健康运动与养老",
+    "zh": "社区诊所",
+    "en": "community clinic",
+    "collocation": "visit a community clinic"
+  },
+  {
+    "id": "life-v1-03-08",
+    "rank": 77,
+    "tier": "优先",
+    "topic": "消费购物与餐饮",
+    "zh": "快递柜",
+    "en": "parcel locker",
+    "collocation": "collect a parcel from a locker"
+  },
+  {
+    "id": "life-v1-10-08",
+    "rank": 78,
+    "tier": "优先",
+    "topic": "图画事物与常用动作",
+    "zh": "斑马线",
+    "en": "zebra crossing",
+    "collocation": "cross at a zebra crossing"
+  },
+  {
+    "id": "life-v1-08-08",
+    "rank": 79,
+    "tier": "优先",
+    "topic": "文化传承与旅游活动",
+    "zh": "美术馆",
+    "en": "art gallery",
+    "collocation": "visit an art gallery"
+  },
+  {
+    "id": "life-v1-09-08",
+    "rank": 80,
+    "tier": "优先",
+    "topic": "家庭、社会与职业",
+    "zh": "捐款",
+    "en": "donation",
+    "collocation": "make a donation"
+  },
+  {
+    "id": "life-v1-02-09",
+    "rank": 81,
+    "tier": "优先",
+    "topic": "交通出行与新能源汽车",
+    "zh": "公交车",
+    "en": "bus",
+    "collocation": "commute by bus"
+  },
+  {
+    "id": "life-v1-01-09",
+    "rank": 82,
+    "tier": "优先",
+    "topic": "家居用品与日常生活",
+    "zh": "热水器",
+    "en": "water heater",
+    "collocation": "install a water heater"
+  },
+  {
+    "id": "life-v1-04-09",
+    "rank": 83,
+    "tier": "优先",
+    "topic": "电子产品与数字生活",
+    "zh": "机器人",
+    "en": "robot",
+    "collocation": "develop household robots"
+  },
+  {
+    "id": "life-v1-05-09",
+    "rank": 84,
+    "tier": "优先",
+    "topic": "校园教育与求职",
+    "zh": "志愿者",
+    "en": "volunteer",
+    "collocation": "work as a volunteer"
+  },
+  {
+    "id": "life-v1-07-09",
+    "rank": 85,
+    "tier": "优先",
+    "topic": "环境保护与公共设施",
+    "zh": "公园",
+    "en": "park",
+    "collocation": "go for a walk in the park"
+  },
+  {
+    "id": "life-v1-06-09",
+    "rank": 86,
+    "tier": "优先",
+    "topic": "健康运动与养老",
+    "zh": "医疗保险",
+    "en": "health insurance",
+    "collocation": "provide health insurance"
+  },
+  {
+    "id": "life-v1-03-09",
+    "rank": 87,
+    "tier": "优先",
+    "topic": "消费购物与餐饮",
+    "zh": "网购",
+    "en": "online shopping",
+    "collocation": "the popularity of online shopping"
+  },
+  {
+    "id": "life-v1-10-09",
+    "rank": 88,
+    "tier": "优先",
+    "topic": "图画事物与常用动作",
+    "zh": "排队",
+    "en": "line up / queue",
+    "collocation": "line up at the entrance"
+  },
+  {
+    "id": "life-v1-08-09",
+    "rank": 89,
+    "tier": "优先",
+    "topic": "文化传承与旅游活动",
+    "zh": "展览",
+    "en": "exhibition",
+    "collocation": "hold an exhibition"
+  },
+  {
+    "id": "life-v1-09-09",
+    "rank": 90,
+    "tier": "优先",
+    "topic": "家庭、社会与职业",
+    "zh": "残障人士",
+    "en": "people with disabilities",
+    "collocation": "support people with disabilities"
+  },
+  {
+    "id": "life-v1-02-10",
+    "rank": 91,
+    "tier": "优先",
+    "topic": "交通出行与新能源汽车",
+    "zh": "私家车",
+    "en": "private car",
+    "collocation": "rely on private cars"
+  },
+  {
+    "id": "life-v1-01-10",
+    "rank": 92,
+    "tier": "优先",
+    "topic": "家居用品与日常生活",
+    "zh": "电视机",
+    "en": "television / TV",
+    "collocation": "watch television"
+  },
+  {
+    "id": "life-v1-04-10",
+    "rank": 93,
+    "tier": "优先",
+    "topic": "电子产品与数字生活",
+    "zh": "社交媒体",
+    "en": "social media",
+    "collocation": "browse social media"
+  },
+  {
+    "id": "life-v1-05-10",
+    "rank": 94,
+    "tier": "优先",
+    "topic": "校园教育与求职",
+    "zh": "实习",
+    "en": "internship",
+    "collocation": "complete an internship"
+  },
+  {
+    "id": "life-v1-07-10",
+    "rank": 95,
+    "tier": "优先",
+    "topic": "环境保护与公共设施",
+    "zh": "绿地",
+    "en": "green space",
+    "collocation": "create more urban green spaces"
+  },
+  {
+    "id": "life-v1-06-10",
+    "rank": 96,
+    "tier": "优先",
+    "topic": "健康运动与养老",
+    "zh": "人口老龄化",
+    "en": "population ageing / aging",
+    "collocation": "address population ageing"
+  },
+  {
+    "id": "life-v1-03-10",
+    "rank": 97,
+    "tier": "优先",
+    "topic": "消费购物与餐饮",
+    "zh": "移动支付",
+    "en": "mobile payment",
+    "collocation": "use mobile payment"
+  },
+  {
+    "id": "life-v1-10-10",
+    "rank": 98,
+    "tier": "优先",
+    "topic": "图画事物与常用动作",
+    "zh": "弯腰",
+    "en": "bend down",
+    "collocation": "bend down to pick something up"
+  },
+  {
+    "id": "life-v1-08-10",
+    "rank": 99,
+    "tier": "优先",
+    "topic": "文化传承与旅游活动",
+    "zh": "旅游景点",
+    "en": "tourist attraction",
+    "collocation": "visit a tourist attraction"
+  },
+  {
+    "id": "life-v1-09-10",
+    "rank": 100,
+    "tier": "优先",
+    "topic": "家庭、社会与职业",
+    "zh": "农民",
+    "en": "farmer",
+    "collocation": "help local farmers"
+  },
+  {
+    "id": "life-v1-02-11",
+    "rank": 101,
+    "tier": "拓展",
+    "topic": "交通出行与新能源汽车",
+    "zh": "网约车",
+    "en": "ride-hailing service",
+    "collocation": "use a ride-hailing service"
+  },
+  {
+    "id": "life-v1-01-11",
+    "rank": 102,
+    "tier": "拓展",
+    "topic": "家居用品与日常生活",
+    "zh": "电梯",
+    "en": "elevator / lift",
+    "collocation": "take the elevator"
+  },
+  {
+    "id": "life-v1-04-11",
+    "rank": 103,
+    "tier": "拓展",
+    "topic": "电子产品与数字生活",
+    "zh": "短视频",
+    "en": "short-form video",
+    "collocation": "watch short-form videos"
+  },
+  {
+    "id": "life-v1-05-11",
+    "rank": 104,
+    "tier": "拓展",
+    "topic": "校园教育与求职",
+    "zh": "招聘会",
+    "en": "job fair",
+    "collocation": "attend a job fair"
+  },
+  {
+    "id": "life-v1-07-11",
+    "rank": 105,
+    "tier": "拓展",
+    "topic": "环境保护与公共设施",
+    "zh": "公共厕所",
+    "en": "public restroom",
+    "collocation": "provide public restrooms"
+  },
+  {
+    "id": "life-v1-06-11",
+    "rank": 106,
+    "tier": "拓展",
+    "topic": "健康运动与养老",
+    "zh": "养老服务",
+    "en": "elderly care services",
+    "collocation": "improve elderly care services"
+  },
+  {
+    "id": "life-v1-03-11",
+    "rank": 107,
+    "tier": "拓展",
+    "topic": "消费购物与餐饮",
+    "zh": "购物车",
+    "en": "shopping cart",
+    "collocation": "push a shopping cart"
+  },
+  {
+    "id": "life-v1-10-11",
+    "rank": 108,
+    "tier": "拓展",
+    "topic": "图画事物与常用动作",
+    "zh": "捡垃圾",
+    "en": "pick up litter",
+    "collocation": "pick up litter in the park"
+  },
+  {
+    "id": "life-v1-08-11",
+    "rank": 109,
+    "tier": "拓展",
+    "topic": "文化传承与旅游活动",
+    "zh": "纪念品",
+    "en": "souvenir",
+    "collocation": "buy a souvenir"
+  },
+  {
+    "id": "life-v1-09-11",
+    "rank": 110,
+    "tier": "拓展",
+    "topic": "家庭、社会与职业",
+    "zh": "办公室",
+    "en": "office",
+    "collocation": "work in an office"
+  },
+  {
+    "id": "life-v1-02-12",
+    "rank": 111,
+    "tier": "拓展",
+    "topic": "交通出行与新能源汽车",
+    "zh": "自行车道",
+    "en": "bike lane",
+    "collocation": "build more bike lanes"
+  },
+  {
+    "id": "life-v1-01-12",
+    "rank": 112,
+    "tier": "拓展",
+    "topic": "家居用品与日常生活",
+    "zh": "沙发",
+    "en": "sofa",
+    "collocation": "sit on the sofa"
+  },
+  {
+    "id": "life-v1-04-12",
+    "rank": 113,
+    "tier": "拓展",
+    "topic": "电子产品与数字生活",
+    "zh": "直播",
+    "en": "live streaming",
+    "collocation": "shop via live streaming"
+  },
+  {
+    "id": "life-v1-05-12",
+    "rank": 114,
+    "tier": "拓展",
+    "topic": "校园教育与求职",
+    "zh": "网络课程",
+    "en": "online course",
+    "collocation": "take an online course"
+  },
+  {
+    "id": "life-v1-07-12",
+    "rank": 115,
+    "tier": "拓展",
+    "topic": "环境保护与公共设施",
+    "zh": "无障碍设施",
+    "en": "accessible facilities",
+    "collocation": "improve accessible facilities"
+  },
+  {
+    "id": "life-v1-06-12",
+    "rank": 116,
+    "tier": "拓展",
+    "topic": "健康运动与养老",
+    "zh": "护理机器人",
+    "en": "care robot",
+    "collocation": "use robots to assist older adults"
+  },
+  {
+    "id": "life-v1-03-12",
+    "rank": 117,
+    "tier": "拓展",
+    "topic": "消费购物与餐饮",
+    "zh": "二维码",
+    "en": "QR code",
+    "collocation": "scan a QR code"
+  },
+  {
+    "id": "life-v1-10-12",
+    "rank": 118,
+    "tier": "拓展",
+    "topic": "图画事物与常用动作",
+    "zh": "扶某人起来",
+    "en": "help someone up",
+    "collocation": "help a stranger up"
+  },
+  {
+    "id": "life-v1-08-12",
+    "rank": 119,
+    "tier": "拓展",
+    "topic": "文化传承与旅游活动",
+    "zh": "导游",
+    "en": "tour guide",
+    "collocation": "work as a tour guide"
+  },
+  {
+    "id": "life-v1-09-12",
+    "rank": 120,
+    "tier": "拓展",
+    "topic": "家庭、社会与职业",
+    "zh": "工作场所",
+    "en": "workplace",
+    "collocation": "improve the workplace"
+  },
+  {
+    "id": "life-v1-02-13",
+    "rank": 121,
+    "tier": "拓展",
+    "topic": "交通出行与新能源汽车",
+    "zh": "停车场",
+    "en": "parking lot / car park",
+    "collocation": "park in a parking lot"
+  },
+  {
+    "id": "life-v1-01-13",
+    "rank": 122,
+    "tier": "拓展",
+    "topic": "家居用品与日常生活",
+    "zh": "书架",
+    "en": "bookshelf",
+    "collocation": "put books on a bookshelf"
+  },
+  {
+    "id": "life-v1-04-13",
+    "rank": 123,
+    "tier": "拓展",
+    "topic": "电子产品与数字生活",
+    "zh": "智能家居",
+    "en": "smart home",
+    "collocation": "use smart home devices"
+  },
+  {
+    "id": "life-v1-05-13",
+    "rank": 124,
+    "tier": "拓展",
+    "topic": "校园教育与求职",
+    "zh": "教材",
+    "en": "textbook",
+    "collocation": "read a textbook"
+  },
+  {
+    "id": "life-v1-07-13",
+    "rank": 125,
+    "tier": "拓展",
+    "topic": "环境保护与公共设施",
+    "zh": "社区活动中心",
+    "en": "community center",
+    "collocation": "visit the community center"
+  },
+  {
+    "id": "life-v1-06-13",
+    "rank": 126,
+    "tier": "拓展",
+    "topic": "健康运动与养老",
+    "zh": "体育锻炼",
+    "en": "physical exercise",
+    "collocation": "engage in physical exercise"
+  },
+  {
+    "id": "life-v1-03-13",
+    "rank": 127,
+    "tier": "拓展",
+    "topic": "消费购物与餐饮",
+    "zh": "快递员",
+    "en": "delivery courier",
+    "collocation": "work as a delivery courier"
+  },
+  {
+    "id": "life-v1-10-13",
+    "rank": 128,
+    "tier": "拓展",
+    "topic": "图画事物与常用动作",
+    "zh": "让座",
+    "en": "give up one's seat",
+    "collocation": "give up one's seat to an older person"
+  },
+  {
+    "id": "life-v1-08-13",
+    "rank": 129,
+    "tier": "拓展",
+    "topic": "文化传承与旅游活动",
+    "zh": "海报",
+    "en": "poster",
+    "collocation": "put up a poster"
+  },
+  {
+    "id": "life-v1-09-13",
+    "rank": 130,
+    "tier": "拓展",
+    "topic": "家庭、社会与职业",
+    "zh": "自由职业者",
+    "en": "freelancer",
+    "collocation": "work as a freelancer"
+  },
+  {
+    "id": "life-v1-02-14",
+    "rank": 131,
+    "tier": "拓展",
+    "topic": "交通出行与新能源汽车",
+    "zh": "交通信号灯",
+    "en": "traffic light",
+    "collocation": "stop at a red traffic light"
+  },
+  {
+    "id": "life-v1-01-14",
+    "rank": 132,
+    "tier": "拓展",
+    "topic": "家居用品与日常生活",
+    "zh": "餐桌",
+    "en": "dining table",
+    "collocation": "sit around the dining table"
+  },
+  {
+    "id": "life-v1-04-14",
+    "rank": 133,
+    "tier": "拓展",
+    "topic": "电子产品与数字生活",
+    "zh": "自动驾驶",
+    "en": "autonomous driving",
+    "collocation": "develop autonomous driving technology"
+  },
+  {
+    "id": "life-v1-05-14",
+    "rank": 134,
+    "tier": "拓展",
+    "topic": "校园教育与求职",
+    "zh": "毕业论文",
+    "en": "graduation thesis",
+    "collocation": "write a graduation thesis"
+  },
+  {
+    "id": "life-v1-07-14",
+    "rank": 135,
+    "tier": "拓展",
+    "topic": "环境保护与公共设施",
+    "zh": "消防站",
+    "en": "fire station",
+    "collocation": "build a fire station"
+  },
+  {
+    "id": "life-v1-06-14",
+    "rank": 136,
+    "tier": "拓展",
+    "topic": "健康运动与养老",
+    "zh": "马拉松",
+    "en": "marathon",
+    "collocation": "run a marathon"
+  },
+  {
+    "id": "life-v1-03-14",
+    "rank": 137,
+    "tier": "拓展",
+    "topic": "消费购物与餐饮",
+    "zh": "菜市场",
+    "en": "food market",
+    "collocation": "buy vegetables at a food market"
+  },
+  {
+    "id": "life-v1-10-14",
+    "rank": 138,
+    "tier": "拓展",
+    "topic": "图画事物与常用动作",
+    "zh": "握手",
+    "en": "shake hands",
+    "collocation": "shake hands with each other"
+  },
+  {
+    "id": "life-v1-08-14",
+    "rank": 139,
+    "tier": "拓展",
+    "topic": "文化传承与旅游活动",
+    "zh": "宣传册",
+    "en": "brochure",
+    "collocation": "hand out brochures"
+  },
+  {
+    "id": "life-v1-09-14",
+    "rank": 140,
+    "tier": "拓展",
+    "topic": "家庭、社会与职业",
+    "zh": "远程办公",
+    "en": "remote work",
+    "collocation": "the rise of remote work"
+  },
+  {
+    "id": "life-v1-02-15",
+    "rank": 141,
+    "tier": "拓展",
+    "topic": "交通出行与新能源汽车",
+    "zh": "人行横道",
+    "en": "pedestrian crossing",
+    "collocation": "use the pedestrian crossing"
+  },
+  {
+    "id": "life-v1-01-15",
+    "rank": 142,
+    "tier": "拓展",
+    "topic": "家居用品与日常生活",
+    "zh": "垃圾桶",
+    "en": "trash can / bin",
+    "collocation": "throw waste into a bin"
+  },
+  {
+    "id": "life-v1-04-15",
+    "rank": 143,
+    "tier": "拓展",
+    "topic": "电子产品与数字生活",
+    "zh": "人脸识别",
+    "en": "facial recognition",
+    "collocation": "use facial recognition"
+  },
+  {
+    "id": "life-v1-05-15",
+    "rank": 144,
+    "tier": "拓展",
+    "topic": "校园教育与求职",
+    "zh": "学生会",
+    "en": "student union",
+    "collocation": "join the student union"
+  },
+  {
+    "id": "life-v1-07-15",
+    "rank": 145,
+    "tier": "拓展",
+    "topic": "环境保护与公共设施",
+    "zh": "节能灯",
+    "en": "energy-saving light bulb",
+    "collocation": "use energy-saving light bulbs"
+  },
+  {
+    "id": "life-v1-06-15",
+    "rank": 146,
+    "tier": "拓展",
+    "topic": "健康运动与养老",
+    "zh": "久坐",
+    "en": "prolonged sitting",
+    "collocation": "avoid prolonged sitting"
+  },
+  {
+    "id": "life-v1-03-15",
+    "rank": 147,
+    "tier": "拓展",
+    "topic": "消费购物与餐饮",
+    "zh": "一次性餐具",
+    "en": "disposable tableware",
+    "collocation": "avoid disposable tableware"
+  },
+  {
+    "id": "life-v1-10-15",
+    "rank": 148,
+    "tier": "拓展",
+    "topic": "图画事物与常用动作",
+    "zh": "鼓掌",
+    "en": "applaud / clap",
+    "collocation": "applaud the performers"
+  },
+  {
+    "id": "life-v1-08-15",
+    "rank": 149,
+    "tier": "拓展",
+    "topic": "文化传承与旅游活动",
+    "zh": "活动场地",
+    "en": "venue",
+    "collocation": "choose a suitable venue"
+  },
+  {
+    "id": "life-v1-09-15",
+    "rank": 150,
+    "tier": "拓展",
+    "topic": "家庭、社会与职业",
+    "zh": "失业",
+    "en": "unemployment",
+    "collocation": "reduce unemployment"
+  },
+  {
+    "id": "life-v1-02-16",
+    "rank": 151,
+    "tier": "拓展",
+    "topic": "交通出行与新能源汽车",
+    "zh": "公共交通",
+    "en": "public transport",
+    "collocation": "improve public transport"
+  },
+  {
+    "id": "life-v1-01-16",
+    "rank": 152,
+    "tier": "拓展",
+    "topic": "家居用品与日常生活",
+    "zh": "水龙头",
+    "en": "tap / faucet",
+    "collocation": "turn off the tap"
+  },
+  {
+    "id": "life-v1-04-16",
+    "rank": 153,
+    "tier": "拓展",
+    "topic": "电子产品与数字生活",
+    "zh": "线上会议",
+    "en": "online meeting",
+    "collocation": "attend an online meeting"
+  },
+  {
+    "id": "life-v1-05-16",
+    "rank": 154,
+    "tier": "拓展",
+    "topic": "校园教育与求职",
+    "zh": "职业教育",
+    "en": "vocational education",
+    "collocation": "promote vocational education"
+  },
+  {
+    "id": "life-v1-07-16",
+    "rank": 155,
+    "tier": "拓展",
+    "topic": "环境保护与公共设施",
+    "zh": "垃圾填埋场",
+    "en": "landfill",
+    "collocation": "send waste to a landfill"
+  },
+  {
+    "id": "life-v1-06-16",
+    "rank": 156,
+    "tier": "拓展",
+    "topic": "健康运动与养老",
+    "zh": "睡眠不足",
+    "en": "sleep deprivation",
+    "collocation": "suffer from sleep deprivation"
+  },
+  {
+    "id": "life-v1-03-16",
+    "rank": 157,
+    "tier": "拓展",
+    "topic": "消费购物与餐饮",
+    "zh": "预制菜",
+    "en": "pre-prepared meals",
+    "collocation": "buy pre-prepared meals"
+  },
+  {
+    "id": "life-v1-10-16",
+    "rank": 158,
+    "tier": "拓展",
+    "topic": "图画事物与常用动作",
+    "zh": "植树",
+    "en": "plant trees",
+    "collocation": "plant trees in the community"
+  },
+  {
+    "id": "life-v1-08-16",
+    "rank": 159,
+    "tier": "拓展",
+    "topic": "文化传承与旅游活动",
+    "zh": "陶瓷制品",
+    "en": "ceramics",
+    "collocation": "make traditional ceramics"
+  },
+  {
+    "id": "life-v1-09-16",
+    "rank": 160,
+    "tier": "拓展",
+    "topic": "家庭、社会与职业",
+    "zh": "收入",
+    "en": "income",
+    "collocation": "increase household income"
+  },
+  {
+    "id": "life-v1-02-17",
+    "rank": 161,
+    "tier": "拓展",
+    "topic": "交通出行与新能源汽车",
+    "zh": "交通拥堵",
+    "en": "traffic congestion",
+    "collocation": "ease traffic congestion"
+  },
+  {
+    "id": "life-v1-01-17",
+    "rank": 162,
+    "tier": "拓展",
+    "topic": "家居用品与日常生活",
+    "zh": "雨伞",
+    "en": "umbrella",
+    "collocation": "carry an umbrella"
+  },
+  {
+    "id": "life-v1-04-17",
+    "rank": 163,
+    "tier": "拓展",
+    "topic": "电子产品与数字生活",
+    "zh": "个人信息",
+    "en": "personal information",
+    "collocation": "protect personal information"
+  },
+  {
+    "id": "life-v1-05-17",
+    "rank": 164,
+    "tier": "拓展",
+    "topic": "校园教育与求职",
+    "zh": "学位",
+    "en": "degree",
+    "collocation": "earn a university degree"
+  },
+  {
+    "id": "life-v1-07-17",
+    "rank": 165,
+    "tier": "拓展",
+    "topic": "环境保护与公共设施",
+    "zh": "森林",
+    "en": "forest",
+    "collocation": "protect forests"
+  },
+  {
+    "id": "life-v1-06-17",
+    "rank": 166,
+    "tier": "拓展",
+    "topic": "健康运动与养老",
+    "zh": "心理健康",
+    "en": "mental health",
+    "collocation": "protect mental health"
+  },
+  {
+    "id": "life-v1-03-17",
+    "rank": 167,
+    "tier": "拓展",
+    "topic": "消费购物与餐饮",
+    "zh": "购物袋",
+    "en": "shopping bag",
+    "collocation": "bring a reusable shopping bag"
+  },
+  {
+    "id": "life-v1-10-17",
+    "rank": 168,
+    "tier": "拓展",
+    "topic": "图画事物与常用动作",
+    "zh": "低头看手机",
+    "en": "look down at one's phone",
+    "collocation": "look down at their phones"
+  },
+  {
+    "id": "life-v1-08-17",
+    "rank": 169,
+    "tier": "拓展",
+    "topic": "文化传承与旅游活动",
+    "zh": "工匠",
+    "en": "artisan",
+    "collocation": "learn from local artisans"
+  },
+  {
+    "id": "life-v1-09-17",
+    "rank": 170,
+    "tier": "拓展",
+    "topic": "家庭、社会与职业",
+    "zh": "房租",
+    "en": "rent",
+    "collocation": "pay the rent"
+  },
+  {
+    "id": "life-v1-02-18",
+    "rank": 171,
+    "tier": "拓展",
+    "topic": "交通出行与新能源汽车",
+    "zh": "通勤",
+    "en": "commute / commuting",
+    "collocation": "a daily commute"
+  },
+  {
+    "id": "life-v1-01-18",
+    "rank": 172,
+    "tier": "拓展",
+    "topic": "家居用品与日常生活",
+    "zh": "家具",
+    "en": "furniture",
+    "collocation": "buy new furniture"
+  },
+  {
+    "id": "life-v1-04-18",
+    "rank": 173,
+    "tier": "拓展",
+    "topic": "电子产品与数字生活",
+    "zh": "网络诈骗",
+    "en": "online fraud",
+    "collocation": "prevent online fraud"
+  },
+  {
+    "id": "life-v1-05-18",
+    "rank": 174,
+    "tier": "拓展",
+    "topic": "校园教育与求职",
+    "zh": "文凭",
+    "en": "diploma",
+    "collocation": "obtain a diploma"
+  },
+  {
+    "id": "life-v1-07-18",
+    "rank": 175,
+    "tier": "拓展",
+    "topic": "环境保护与公共设施",
+    "zh": "自然资源",
+    "en": "natural resources",
+    "collocation": "conserve natural resources"
+  },
+  {
+    "id": "life-v1-06-18",
+    "rank": 176,
+    "tier": "拓展",
+    "topic": "健康运动与养老",
+    "zh": "均衡饮食",
+    "en": "balanced diet",
+    "collocation": "maintain a balanced diet"
+  },
+  {
+    "id": "life-v1-03-18",
+    "rank": 177,
+    "tier": "拓展",
+    "topic": "消费购物与餐饮",
+    "zh": "食品安全",
+    "en": "food safety",
+    "collocation": "ensure food safety"
+  },
+  {
+    "id": "life-v1-10-18",
+    "rank": 178,
+    "tier": "拓展",
+    "topic": "图画事物与常用动作",
+    "zh": "面对面交流",
+    "en": "face-to-face communication",
+    "collocation": "engage in face-to-face communication"
+  },
+  {
+    "id": "life-v1-08-18",
+    "rank": 179,
+    "tier": "拓展",
+    "topic": "文化传承与旅游活动",
+    "zh": "文化交流",
+    "en": "cultural exchange",
+    "collocation": "promote cultural exchange"
+  },
+  {
+    "id": "life-v1-09-18",
+    "rank": 180,
+    "tier": "拓展",
+    "topic": "家庭、社会与职业",
+    "zh": "住房",
+    "en": "housing",
+    "collocation": "provide affordable housing"
+  },
+  {
+    "id": "life-v1-02-19",
+    "rank": 181,
+    "tier": "拓展",
+    "topic": "交通出行与新能源汽车",
+    "zh": "高速公路",
+    "en": "expressway / highway",
+    "collocation": "drive on a highway"
+  },
+  {
+    "id": "life-v1-01-19",
+    "rank": 182,
+    "tier": "拓展",
+    "topic": "家居用品与日常生活",
+    "zh": "家务",
+    "en": "household chores",
+    "collocation": "share household chores"
+  },
+  {
+    "id": "life-v1-04-19",
+    "rank": 183,
+    "tier": "拓展",
+    "topic": "电子产品与数字生活",
+    "zh": "网络游戏",
+    "en": "online game",
+    "collocation": "play online games"
+  },
+  {
+    "id": "life-v1-05-19",
+    "rank": 184,
+    "tier": "拓展",
+    "topic": "校园教育与求职",
+    "zh": "实践经验",
+    "en": "hands-on experience",
+    "collocation": "gain hands-on experience"
+  },
+  {
+    "id": "life-v1-07-19",
+    "rank": 185,
+    "tier": "拓展",
+    "topic": "环境保护与公共设施",
+    "zh": "野生动物",
+    "en": "wildlife",
+    "collocation": "protect wildlife"
+  },
+  {
+    "id": "life-v1-06-19",
+    "rank": 186,
+    "tier": "拓展",
+    "topic": "健康运动与养老",
+    "zh": "急救",
+    "en": "first aid",
+    "collocation": "learn basic first aid"
+  },
+  {
+    "id": "life-v1-03-19",
+    "rank": 187,
+    "tier": "拓展",
+    "topic": "消费购物与餐饮",
+    "zh": "生活成本",
+    "en": "cost of living",
+    "collocation": "the rising cost of living"
+  },
+  {
+    "id": "life-v1-10-19",
+    "rank": 188,
+    "tier": "拓展",
+    "topic": "图画事物与常用动作",
+    "zh": "肩并肩",
+    "en": "side by side",
+    "collocation": "walk side by side"
+  },
+  {
+    "id": "life-v1-08-19",
+    "rank": 189,
+    "tier": "拓展",
+    "topic": "文化传承与旅游活动",
+    "zh": "传统节日",
+    "en": "traditional festival",
+    "collocation": "celebrate traditional festivals"
+  },
+  {
+    "id": "life-v1-09-19",
+    "rank": 190,
+    "tier": "拓展",
+    "topic": "家庭、社会与职业",
+    "zh": "城乡差距",
+    "en": "urban-rural gap",
+    "collocation": "narrow the urban-rural gap"
+  },
+  {
+    "id": "life-v1-02-20",
+    "rank": 191,
+    "tier": "拓展",
+    "topic": "交通出行与新能源汽车",
+    "zh": "碳排放",
+    "en": "carbon emissions",
+    "collocation": "reduce carbon emissions"
+  },
+  {
+    "id": "life-v1-01-20",
+    "rank": 192,
+    "tier": "拓展",
+    "topic": "家居用品与日常生活",
+    "zh": "耐用消费品",
+    "en": "durable consumer goods",
+    "collocation": "ownership of durable consumer goods"
+  },
+  {
+    "id": "life-v1-04-20",
+    "rank": 193,
+    "tier": "拓展",
+    "topic": "电子产品与数字生活",
+    "zh": "电子书",
+    "en": "e-book",
+    "collocation": "read an e-book"
+  },
+  {
+    "id": "life-v1-05-20",
+    "rank": 194,
+    "tier": "拓展",
+    "topic": "校园教育与求职",
+    "zh": "就业机会",
+    "en": "job opportunity",
+    "collocation": "create more job opportunities"
+  },
+  {
+    "id": "life-v1-07-20",
+    "rank": 195,
+    "tier": "拓展",
+    "topic": "环境保护与公共设施",
+    "zh": "环保意识",
+    "en": "environmental awareness",
+    "collocation": "raise environmental awareness"
+  },
+  {
+    "id": "life-v1-06-20",
+    "rank": 196,
+    "tier": "拓展",
+    "topic": "健康运动与养老",
+    "zh": "户外活动",
+    "en": "outdoor activity",
+    "collocation": "take part in outdoor activities"
+  },
+  {
+    "id": "life-v1-03-20",
+    "rank": 197,
+    "tier": "拓展",
+    "topic": "消费购物与餐饮",
+    "zh": "售后服务",
+    "en": "after-sales service",
+    "collocation": "provide after-sales service"
+  },
+  {
+    "id": "life-v1-10-20",
+    "rank": 198,
+    "tier": "拓展",
+    "topic": "图画事物与常用动作",
+    "zh": "围成一圈",
+    "en": "form a circle",
+    "collocation": "sit in a circle"
+  },
+  {
+    "id": "life-v1-08-20",
+    "rank": 199,
+    "tier": "拓展",
+    "topic": "文化传承与旅游活动",
+    "zh": "地方戏曲",
+    "en": "local opera",
+    "collocation": "watch a local opera performance"
+  },
+  {
+    "id": "life-v1-09-20",
+    "rank": 200,
+    "tier": "拓展",
+    "topic": "家庭、社会与职业",
+    "zh": "公共服务",
+    "en": "public services",
+    "collocation": "improve public services"
+  }
+];
+const LIFE_TOPICS = ["家居用品与日常生活", "交通出行与新能源汽车", "消费购物与餐饮", "电子产品与数字生活", "校园教育与求职", "健康运动与养老", "环境保护与公共设施", "文化传承与旅游活动", "家庭、社会与职业", "图画事物与常用动作"];
+const LIFE_WORD_BY_ID = new Map(LIFE_WORDS.map(word=>[word.id,word]));
+
 const PATTERN_CATEGORY = '通用句型';
 const KEY='essaybook-local-v1',CONFIG='essaybook-cloud-config-v1';
 const LOCAL_OWNER = 'essaybook-local-owner';
@@ -13,7 +1818,7 @@ let contentDirty = false;
 let cloudError = '';
 let initialCloudPending = Boolean(config.url && config.key);
 const PHRASE_PAGE_SIZE = 40;
-let ui={page:new URLSearchParams(location.search).get('page') === 'patterns' ? 'patterns' : 'home',patternQuery:'',patternFormat:'',patternSection:'',patternMode:'priority',priorityScope:'patterns',priorityFilter:'pending',priorityQuery:'',priorityFocusId:null,priorityReveal:false,priorityUndo:null,challenge:null,essay:null,variant:'final',readMode:'cn',shown:{},phraseQuery:'',phraseFilter:'expressions',phraseLimit:PHRASE_PAGE_SIZE,essayFilter:'all',onlyFavorites:false,sentenceKind:'essay',sentenceFormat:'picture',sentenceSection:'opening',studySelection:new Set(),showStudySelection:false,studyList:[],studyResults:new Map(),studyIndex:0,studyTitle:'好句背诵',studyReturn:'phrases',reveal:false,typed:'',comparison:false,changesOnly:false};
+let ui={page:['patterns','life'].includes(new URLSearchParams(location.search).get('page')) ? new URLSearchParams(location.search).get('page') : 'home',patternQuery:'',patternFormat:'',patternSection:'',patternMode:'priority',priorityScope:'patterns',priorityFilter:'pending',priorityQuery:'',priorityFocusId:null,priorityReveal:false,priorityUndo:null,lifeMode:'recall',lifeFilter:'pending',lifeQuery:'',lifeTopic:'',lifeFocusId:null,lifeReveal:false,lifeUndo:null,challenge:null,essay:null,variant:'final',readMode:'cn',shown:{},phraseQuery:'',phraseFilter:'expressions',phraseLimit:PHRASE_PAGE_SIZE,essayFilter:'all',onlyFavorites:false,sentenceKind:'essay',sentenceFormat:'picture',sentenceSection:'opening',studySelection:new Set(),showStudySelection:false,studyList:[],studyResults:new Map(),studyIndex:0,studyTitle:'好句背诵',studyReturn:'phrases',reveal:false,typed:'',comparison:false,changesOnly:false};
 function loadData(){try{return {...blank(),...JSON.parse(localStorage.getItem(KEY))}}catch{return blank()}}
 function loadConfig(){let stored={};try{stored=JSON.parse(localStorage.getItem(CONFIG))||{}}catch{}const preset=window.ESSAYBOOK_CLOUD||{};const ready=preset.key && !preset.key.startsWith('REPLACE_WITH_');return ready?{url:preset.url,key:preset.key}:stored}
 function recoveryKeys() {
@@ -116,6 +1921,7 @@ function showPage(page) {
   flushRoundTyping();
   if (page !== 'challenge') clearChallenge();
   if (page !== 'patterns') {ui.priorityFocusId=null;ui.priorityReveal=false;}
+  if (page !== 'life') {ui.lifeFocusId=null;ui.lifeReveal=false;}
   ui.page = page;
   ui.comparison = false;
   ui.changesOnly = false;
@@ -130,8 +1936,8 @@ function navBar() {
   const current = ui.page === 'study' ? ui.studyReturn : ui.page === 'challenge' ? 'home' : ui.page;
   const link = (id, active) => `<button type="button" class="navItem${active === id ? ' active' : ''}"
     data-page="${id}" ${active === id ? 'aria-current="page"' : ''}>${NAMES[id]}</button>`;
-  $('#nav').innerHTML = [...NAV.slice(0, 4), 'history'].map(item => link(item, current)).join('');
-  $('#toolnav').innerHTML = NAV.slice(4).map(item => link(item, current)).join('');
+  $('#nav').innerHTML = [...NAV.slice(0, 5), 'history'].map(item => link(item, current)).join('');
+  $('#toolnav').innerHTML = NAV.slice(5).map(item => link(item, current)).join('');
   $('.mobileBottom').innerHTML = NAV.map(item => link(item, current === 'history' ? 'home' : current)).join('');
   $('#breadcrumbs').textContent = NAMES[ui.page];
   $('#statPill').textContent = `${data.essays.length} 篇作文 · ${data.phrases.length} 条素材`;
@@ -140,15 +1946,17 @@ function navBar() {
 function draw() {
   navBar();
   if (ui.page !== 'phrases' || !$('#phraseSearch')) {
-    const render = {home:renderHome,history:renderHistory,challenge:renderChallenge,essays:renderEssays,sentences:renderSentenceBank,patterns:renderPatterns,study:renderStudy,phrases:renderPhrases,favorites:renderFavorites,settings:renderSettings};
+    const render = {home:renderHome,history:renderHistory,challenge:renderChallenge,essays:renderEssays,sentences:renderSentenceBank,patterns:renderPatterns,life:renderLife,study:renderStudy,phrases:renderPhrases,favorites:renderFavorites,settings:renderSettings};
     $('#app').innerHTML = render[ui.page]();
     if (ui.page === 'phrases') attachPhraseSearch();
     if (ui.page === 'patterns' && $('#patternSearch')) attachPatternFilters();
     if (ui.page === 'patterns' && $('#prioritySearch')) attachPrioritySearch();
+    if (ui.page === 'life' && $('#lifeSearch')) attachLife();
   }
   if (ui.page === 'phrases') updatePhraseResults();
   if (ui.page === 'patterns' && $('#patternSearch')) updatePatterns();
   if (ui.page === 'patterns' && $('#priorityList')) updatePriorityList();
+  if (ui.page === 'life' && $('#lifeList')) updateLifeList();
   attach();
 }
 function layoutHeader(title, subtitle) {
@@ -170,6 +1978,7 @@ function renderHome() {
     ${renderDailyStudy()}
     <div class="home-tools" role="group" aria-label="学习工具">
       ${btn('优先背诵 <span aria-hidden="true">→</span>', 'priorityOpen', 'ghost')}
+      <button type="button" class="btn ghost" data-page="life">生活用词 →</button>
       ${btn('按题型分类背诵 <span aria-hidden="true">→</span>', 'sentenceMode', 'ghost')}
       ${btn('随机默写 <span aria-hidden="true">→</span>', 'randomChallenge', 'ghost')}
       ${btn('按中文查替换表达 <span>→</span>', 'toPhrases', 'ghost')}
@@ -745,7 +2554,7 @@ function priorityIsHidden(id) {
   return Object.hasOwn(data.priorityRecall || {},id) && data.priorityRecall[id]?.hidden===true;
 }
 function setPriorityHidden(id, hidden) {
-  if (!data.phrases.some(p=>p.id===id && isSentenceMaterial(p)) || priorityIsHidden(id)===hidden) return false;
+  if ((!LIFE_WORD_BY_ID.has(id) && !data.phrases.some(p=>p.id===id && isSentenceMaterial(p))) || priorityIsHidden(id)===hidden) return false;
   const previous=priorityRecallMap(data)[id];
   data.priorityRecall={...priorityRecallMap(data),[id]:{hidden,updatedAt:Math.max(Date.now(),(previous?.updatedAt||0)+1)}};
   // A hide is practice state, not essay content. Do not overwrite another device's library update.
@@ -889,6 +2698,113 @@ function handlePriorityAction(action) {
   }
 }
 
+
+/* Life vocabulary: a public writing vocabulary bank, with private recall state in priorityRecall. */
+function lifeVisible() {
+  const terms=normalizeSearch(ui.lifeQuery).split(' ').filter(Boolean);
+  return LIFE_WORDS.filter(word=>{
+    const hidden=priorityIsHidden(word.id);
+    if(ui.lifeFilter==='pending'&&hidden || ui.lifeFilter==='hidden'&&!hidden)return false;
+    if(ui.lifeTopic&&word.topic!==ui.lifeTopic)return false;
+    const haystack=[word.zh,word.en,word.collocation,word.topic].map(normalizeSearch).join(' ');
+    return terms.every(term=>haystack.includes(term));
+  });
+}
+function lifeUndoHTML(){
+  const undo=ui.lifeUndo;
+  return undo?'<div class="priority-undo" role="status"><span>'+(undo.hidden?'已隐藏，可随时恢复。':'已恢复到待背列表。')+'</span>'+priorityButton('撤销','lifeUndo','ghost')+'</div>':'';
+}
+function renderLifeRow(word){
+  const hidden=priorityIsHidden(word.id),lookup=ui.lifeMode==='lookup';
+  return '<article class="priority-row life-row"><button type="button" class="priority-row-open" data-action="lifeFocus:'+esc(word.id)+'">'+
+    '<span class="priority-rank">#'+word.rank+'</span><span class="priority-row-copy"><span class="priority-card-meta">'+priorityBadge(word)+'<span>'+esc(word.topic)+(hidden?' · 已隐藏':'')+'</span></span>'+
+    '<strong>'+esc(word.zh)+'</strong>'+(lookup?'<span class="life-word-en" lang="en">'+esc(word.en)+'</span><small lang="en">'+esc(word.collocation)+'</small>':'<small>点击回忆并查看答案</small>')+'</span><span class="priority-arrow" aria-hidden="true">›</span></button>'+
+    priorityButton(hidden?'恢复':'隐藏',(hidden?'lifeRestore:':'lifeHide:')+word.id,hidden?'soft':'ghost')+'</article>';
+}
+function renderLifeFocus(word,queue){
+  const hidden=priorityIsHidden(word.id),index=queue.findIndex(w=>w.id===word.id);
+  return '<div class="priority-focus life-focus"><div class="priority-focus-top">'+priorityButton('‹ 返回词表','lifeBack','ghost')+
+    '<span class="counter">排名 #'+word.rank+' / '+LIFE_WORDS.length+' · 当前 '+(index+1)+'/'+queue.length+'</span></div>'+lifeUndoHTML()+
+    '<article class="priority-focus-card"><div class="priority-card-meta">'+priorityBadge(word)+'<span>'+esc(word.topic)+'</span>'+(hidden?'<span>已隐藏</span>':'')+'</div>'+
+    '<p class="priority-instruction">先看中文，在心里拼写或尝试默写英文。</p><h1 class="priority-question" tabindex="-1">'+esc(word.zh)+'</h1>'+
+    (ui.lifeReveal?'<div class="priority-answer"><div class="priority-answer-field"><span>英文表达</span><p lang="en">'+esc(word.en)+'</p></div>'+
+      '<div class="priority-answer-field"><span>写作搭配</span><p lang="en">'+esc(word.collocation)+'</p></div></div>':'<div class="priority-blank">主动回忆后，再揭晓英文。</div>')+'</article>'+
+    '<div class="priority-focus-actions"><div class="priority-focus-main">'+priorityButton(ui.lifeReveal?'收起答案':'揭晓英文','lifeReveal',ui.lifeReveal?'soft':'primary')+
+    priorityButton(hidden?'恢复到待背':'背会了 · 隐藏',(hidden?'lifeRestore:':'lifeHide:')+word.id,ui.lifeReveal?'primary':'soft')+
+    '</div><div class="priority-focus-nav">'+priorityButton('‹ 上一词','lifeMove:-1','ghost',index<=0)+'<span class="secondary">不熟不必隐藏</span>'+
+    priorityButton('下一词 ›','lifeMove:1','ghost',index>=queue.length-1)+'</div></div></div>';
+}
+function renderLife(){
+  const queue=lifeVisible(),current=queue.find(word=>word.id===ui.lifeFocusId);
+  if(current)return renderLifeFocus(current,queue);
+  ui.lifeFocusId=null;ui.lifeReveal=false;
+  const total=LIFE_WORDS.length,hidden=LIFE_WORDS.filter(word=>priorityIsHidden(word.id)).length,pending=total-hidden;
+  const tab=(id,label,count)=>'<button type="button" data-action="lifeFilter:'+id+'" class="'+(ui.lifeFilter===id?'on':'')+'" aria-pressed="'+(ui.lifeFilter===id)+'">'+label+' <b>'+count+'</b></button>';
+  const mode=(id,label)=>'<button type="button" data-action="lifeMode:'+id+'" class="'+(ui.lifeMode===id?'on':'')+'" aria-pressed="'+(ui.lifeMode===id)+'">'+label+'</button>';
+  const topics=['',...LIFE_TOPICS].map(topic=>'<option value="'+esc(topic)+'"'+(ui.lifeTopic===topic?' selected':'')+'>'+esc(topic||'全部主题')+'</option>').join('');
+  return '<div class="priority-page life-page">'+layoutHeader('生活用词','解决作文中“知道中文，却写不出英文”的问题。')+
+    '<div class="priority-mode seg" role="group" aria-label="生活用词学习方式">'+mode('recall','优先背诵')+mode('lookup','词汇查阅')+'</div>'+
+    '<section class="priority-summary"><div class="priority-summary-top"><div><div class="priority-kicker">当前待背</div><div class="priority-number">'+pending+'<small> / '+total+' 词</small></div></div>'+
+    priorityButton('从最高优先开始','lifeStart','primary',!LIFE_WORDS.some(w=>!priorityIsHidden(w.id)&&(!ui.lifeTopic||w.topic===ui.lifeTopic)))+
+    '</div><progress class="priority-progress" value="'+hidden+'" max="'+total+'" aria-label="已隐藏词汇进度"></progress>'+
+    '<p class="secondary">已隐藏 '+hidden+' 词 · 背熟后隐藏，忘了随时恢复。所有进度与账号同步。</p></section>'+lifeUndoHTML()+
+    '<div class="priority-controls"><div class="seg priority-filters" role="group" aria-label="词汇隐藏状态">'+tab('pending','待背',pending)+tab('hidden','已隐藏',hidden)+tab('all','全部',total)+'</div>'+
+    '<div class="life-search"><input id="lifeSearch" class="search" type="search" placeholder="搜索中文、英文或搭配" aria-label="搜索生活用词" value="'+esc(ui.lifeQuery)+'">'+
+    '<select id="lifeTopic" class="select" aria-label="词汇主题">'+topics+'</select></div></div>'+
+    '<div class="priority-list-heading"><span id="lifeCount" class="counter" role="status"></span><details><summary>排序依据</summary><p>根据作文实用性与原词表重点排序。各主题前五项必背、接着五项优先，其余拓展；同级交错排列，排名不随隐藏变化。不是考频统计或押题。</p></details></div><div id="lifeList"></div></div>';
+}
+function updateLifeList(){
+  const list=$('#lifeList');if(!list)return;
+  const visible=lifeVisible();
+  $('#lifeCount').textContent=visible.length+' 词 · 优先级从高到低';
+  list.innerHTML=visible.length?'<div class="priority-list">'+visible.map(renderLifeRow).join('')+'</div>':
+    '<div class="empty"><strong>'+(ui.lifeQuery?'没有匹配的词汇':ui.lifeFilter==='hidden'?'当前没有隐藏词汇':'当前范围没有待背词汇')+'</strong><p>试试其他关键词、主题，或切换隐藏状态。</p></div>';
+  list.querySelectorAll('[data-action]').forEach(e=>e.onclick=()=>act(e.dataset.action));
+}
+function attachLife(){
+  const search=$('#lifeSearch'),topic=$('#lifeTopic');
+  if(search)onSearchInput(search,()=>{ui.lifeQuery=search.value;updateLifeList()});
+  if(topic)topic.onchange=()=>{ui.lifeTopic=topic.value;draw()};
+}
+function lifeFocus(id,reveal=ui.lifeMode==='lookup'){
+  if(!LIFE_WORD_BY_ID.has(id))return;
+  ui.lifeFocusId=id;ui.lifeReveal=reveal;draw();scrollTo(0,0);$('.priority-question')?.focus({preventScroll:true});
+}
+function handleLifeAction(action){
+  const [command,...parts]=action.split(':'),value=parts.join(':');
+  if(command==='lifeMode'){
+    ui.lifeMode=value==='lookup'?'lookup':'recall';ui.lifeFilter=ui.lifeMode==='lookup'?'all':'pending';ui.lifeFocusId=null;ui.lifeReveal=false;return draw();
+  }
+  if(command==='lifeFilter'){
+    ui.lifeFilter=['pending','hidden','all'].includes(value)?value:'pending';ui.lifeFocusId=null;return draw();
+  }
+  if(command==='lifeStart'){
+    ui.lifeMode='recall';ui.lifeFilter='pending';ui.lifeQuery='';const first=lifeVisible()[0];return first?lifeFocus(first.id,false):draw();
+  }
+  if(command==='lifeFocus')return lifeFocus(value);
+  if(command==='lifeBack'){ui.lifeFocusId=null;ui.lifeReveal=false;draw();return scrollTo(0,0)}
+  if(command==='lifeReveal'){ui.lifeReveal=!ui.lifeReveal;return draw()}
+  if(command==='lifeMove'){
+    const queue=lifeVisible(),index=queue.findIndex(word=>word.id===ui.lifeFocusId),next=queue[index+Number(value)];
+    if(index>=0&&next)return lifeFocus(next.id,ui.lifeMode==='lookup');
+    return;
+  }
+  if(command==='lifeUndo'){
+    const undo=ui.lifeUndo;if(!undo)return;
+    setPriorityHidden(undo.id,!undo.hidden);ui.lifeUndo=null;return draw();
+  }
+  if(command==='lifeHide'||command==='lifeRestore'){
+    const hidden=command==='lifeHide',before=lifeVisible(),index=before.findIndex(word=>word.id===value);
+    if(!LIFE_WORD_BY_ID.has(value)||!setPriorityHidden(value,hidden))return;
+    ui.lifeUndo={id:value,hidden};
+    if(ui.lifeFocusId===value){
+      const next=lifeVisible().filter(word=>word.id!==value);
+      ui.lifeFocusId=before.slice(index+1).find(w=>next.some(n=>n.id===w.id))?.id||next[0]?.id||null;
+      ui.lifeReveal=ui.lifeMode==='lookup';draw();return scrollTo(0,0);
+    }
+    const scroll=window.scrollY;draw();scrollTo(0,scroll);
+  }
+}
 
 function renderPatterns() {
   if (ui.patternMode === 'priority') return renderPriorityPage();
@@ -1547,6 +3463,7 @@ function handleRecallAction(action) {
 }
 function act(action) {
   if (action.startsWith('priority')) return handlePriorityAction(action);
+  if (action.startsWith('life')) return handleLifeAction(action);
   if (action.startsWith('recall')) return handleRecallAction(action);
   if (action.startsWith('togglePara:')) {
     const index = Number(action.slice('togglePara:'.length));
@@ -1961,10 +3878,10 @@ async function initCloud(){
     const accountChanged=user?.id!==session.user.id;
     const practiceOpen=['study', 'challenge'].includes(ui.page);
     user=session.user;
-    if(accountChanged){closeActivePractice();clearStudySelection();ui.priorityFocusId=null;ui.priorityUndo=null;ui.priorityReveal=false;synced=false;cloudError='';if(practiceOpen)draw()}
+    if(accountChanged){closeActivePractice();clearStudySelection();ui.priorityFocusId=null;ui.priorityUndo=null;ui.priorityReveal=false;ui.lifeFocusId=null;ui.lifeReveal=false;ui.lifeUndo=null;synced=false;cloudError='';if(practiceOpen)draw()}
     setTimeout(()=>cloudLoad(false),0)
    }
-   if(event==='SIGNED_OUT'){closeActivePractice();clearStudySelection();ui.priorityFocusId=null;ui.priorityUndo=null;ui.priorityReveal=false;user=null;synced=false;cloudError='';draw()}
+   if(event==='SIGNED_OUT'){closeActivePractice();clearStudySelection();ui.priorityFocusId=null;ui.priorityUndo=null;ui.priorityReveal=false;ui.lifeFocusId=null;ui.lifeReveal=false;ui.lifeUndo=null;user=null;synced=false;cloudError='';draw()}
   });
   draw();
  }catch(e){reportCloudError('连接失败',e)}
@@ -2052,7 +3969,7 @@ async function writeCloudSnapshot(owner, explicit) {
       contentDirty = false;
       synced = true;
       cloudError = '';
-      if (changed && ['home', 'history', 'patterns'].includes(ui.page)) draw();
+      if (changed && ['home', 'history', 'patterns','life'].includes(ui.page)) draw();
       else refreshCloudStatus();
       if (explicit) toast('✓ 云端同步成功');
       return;
@@ -2109,11 +4026,11 @@ async function cloudLoad(explicit=false){
    localDirty=uploadPractice;contentDirty=false;synced=true;cloudError='';draw();
    if(uploadPractice)await cloudSave();
    if(explicit)toast('✓ 已加载云端资料');
-  }else if(data.essays.length || data.practiceLog || data.practiceCheckpoint){await cloudSave(true)}
+  }else if(data.essays.length || data.practiceLog || data.practiceCheckpoint || Object.keys(priorityRecallMap(data)).length){await cloudSave(true)}
   else{synced=true;cloudError='';draw()}
  }catch(e){if(user?.id===owner)reportCloudError('同步失败',e)}
 }
-async function signOut(){if(db)await db.auth.signOut();closeActivePractice();clearStudySelection();ui.priorityFocusId=null;ui.priorityUndo=null;ui.priorityReveal=false;user=null;synced=false;cloudError='';draw()}
+async function signOut(){if(db)await db.auth.signOut();closeActivePractice();clearStudySelection();ui.priorityFocusId=null;ui.priorityUndo=null;ui.priorityReveal=false;ui.lifeFocusId=null;ui.lifeReveal=false;ui.lifeUndo=null;user=null;synced=false;cloudError='';draw()}
 if(initialCloudPending)window.addEventListener('load',async()=>{
  try{await initCloud()}finally{initialCloudPending=false}
 });
