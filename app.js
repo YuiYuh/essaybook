@@ -1,7 +1,9 @@
 /* EssayBook: public application shell. Private writing data is never bundled here. */
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const NAMES={home:'首页',history:'背诵记录',challenge:'随机默写',essays:'我的作文',sentences:'分类背诵',patterns:'万能句型',life:'生活用词',study:'好句背诵',phrases:'替换表达',favorites:'我的收藏',settings:'设置'};
-const NAV=['home','essays','sentences','patterns','life','phrases','favorites'];
+const NAMES={home:'首页',history:'背诵记录',challenge:'随机默写',essays:'我的作文',sentences:'分类背诵',patterns:'全部好句',life:'生活用词',sprint:'需要背诵',learned:'已背诵',study:'好句背诵',phrases:'替换表达',favorites:'我的收藏',settings:'设置'};
+const NAV=['home','essays','sentences','patterns','life','history','sprint','learned'];
+const TOOLS_NAV=['phrases','favorites'];
+const MOBILE_NAV=['home','essays','patterns','sprint','learned'];
 const LIFE_WORDS = [
   {
     "id": "life-v1-02-01",
@@ -1818,7 +1820,7 @@ let contentDirty = false;
 let cloudError = '';
 let initialCloudPending = Boolean(config.url && config.key);
 const PHRASE_PAGE_SIZE = 40;
-let ui={page:['patterns','life'].includes(new URLSearchParams(location.search).get('page')) ? new URLSearchParams(location.search).get('page') : 'home',patternQuery:'',patternFormat:'',patternSection:'',patternMode:'priority',priorityScope:'patterns',priorityFilter:'pending',priorityQuery:'',priorityFocusId:null,priorityReveal:false,priorityUndo:null,lifeMode:'recall',lifeFilter:'pending',lifeQuery:'',lifeTopic:'',lifeFocusId:null,lifeReveal:false,lifeUndo:null,challenge:null,essay:null,variant:'final',readMode:'cn',shown:{},phraseQuery:'',phraseFilter:'expressions',phraseLimit:PHRASE_PAGE_SIZE,essayFilter:'all',onlyFavorites:false,sentenceKind:'essay',sentenceFormat:'picture',sentenceSection:'opening',studySelection:new Set(),showStudySelection:false,studyList:[],studyResults:new Map(),studyIndex:0,studyTitle:'好句背诵',studyReturn:'phrases',reveal:false,typed:'',comparison:false,changesOnly:false};
+let ui={page:['patterns','life','sprint','learned'].includes(new URLSearchParams(location.search).get('page')) ? new URLSearchParams(location.search).get('page') : 'home',sprintQueries:{patterns:'',sprint:'',learned:''},patternQuery:'',patternFormat:'',patternSection:'',patternMode:'priority',priorityScope:'patterns',priorityFilter:'pending',priorityQuery:'',priorityFocusId:null,priorityReveal:false,priorityUndo:null,lifeMode:'recall',lifeFilter:'pending',lifeQuery:'',lifeTopic:'',lifeFocusId:null,lifeReveal:false,lifeUndo:null,challenge:null,essay:null,variant:'final',readMode:'cn',shown:{},phraseQuery:'',phraseFilter:'expressions',phraseLimit:PHRASE_PAGE_SIZE,essayFilter:'all',onlyFavorites:false,sentenceKind:'essay',sentenceFormat:'picture',sentenceSection:'opening',studySelection:new Set(),showStudySelection:false,studyList:[],studyResults:new Map(),studyIndex:0,studyTitle:'好句背诵',studyReturn:'phrases',reveal:false,typed:'',comparison:false,changesOnly:false};
 function loadData(){try{return {...blank(),...JSON.parse(localStorage.getItem(KEY))}}catch{return blank()}}
 function loadConfig(){let stored={};try{stored=JSON.parse(localStorage.getItem(CONFIG))||{}}catch{}const preset=window.ESSAYBOOK_CLOUD||{};const ready=preset.key && !preset.key.startsWith('REPLACE_WITH_');return ready?{url:preset.url,key:preset.key}:stored}
 function recoveryKeys() {
@@ -1936,9 +1938,9 @@ function navBar() {
   const current = ui.page === 'study' ? ui.studyReturn : ui.page === 'challenge' ? 'home' : ui.page;
   const link = (id, active) => `<button type="button" class="navItem${active === id ? ' active' : ''}"
     data-page="${id}" ${active === id ? 'aria-current="page"' : ''}>${NAMES[id]}</button>`;
-  $('#nav').innerHTML = [...NAV.slice(0, 5), 'history'].map(item => link(item, current)).join('');
-  $('#toolnav').innerHTML = NAV.slice(5).map(item => link(item, current)).join('');
-  $('.mobileBottom').innerHTML = NAV.map(item => link(item, current === 'history' ? 'home' : current)).join('');
+  $('#nav').innerHTML = NAV.map(item => link(item, current)).join('');
+  $('#toolnav').innerHTML = TOOLS_NAV.map(item => link(item, current)).join('');
+  $('.mobileBottom').innerHTML = MOBILE_NAV.map(item => link(item, current === 'history' ? 'home' : current)).join('');
   $('#breadcrumbs').textContent = NAMES[ui.page];
   $('#statPill').textContent = `${data.essays.length} 篇作文 · ${data.phrases.length} 条素材`;
   refreshCloudStatus();
@@ -1946,9 +1948,10 @@ function navBar() {
 function draw() {
   navBar();
   if (ui.page !== 'phrases' || !$('#phraseSearch')) {
-    const render = {home:renderHome,history:renderHistory,challenge:renderChallenge,essays:renderEssays,sentences:renderSentenceBank,patterns:renderPatterns,life:renderLife,study:renderStudy,phrases:renderPhrases,favorites:renderFavorites,settings:renderSettings};
+    const render = {home:renderHome,history:renderHistory,challenge:renderChallenge,essays:renderEssays,sentences:renderSentenceBank,patterns:renderSprintPage,sprint:renderSprintPage,learned:renderSprintPage,life:renderLife,study:renderStudy,phrases:renderPhrases,favorites:renderFavorites,settings:renderSettings};
     $('#app').innerHTML = render[ui.page]();
     if (ui.page === 'phrases') attachPhraseSearch();
+    if (['patterns','sprint','learned'].includes(ui.page)) attachSprintSearch();
     if (ui.page === 'patterns' && $('#patternSearch')) attachPatternFilters();
     if (ui.page === 'patterns' && $('#prioritySearch')) attachPrioritySearch();
     if (ui.page === 'life' && $('#lifeSearch')) attachLife();
@@ -1977,12 +1980,14 @@ function renderHome() {
     ${renderRoundResume()}
     ${renderDailyStudy()}
     <div class="home-tools" role="group" aria-label="学习工具">
-      ${btn('优先背诵 <span aria-hidden="true">→</span>', 'priorityOpen', 'ghost')}
+      <button type="button" class="btn ghost home-sprint-link" data-page="sprint">需要背诵 <span>${sprintPageCards('sprint').length} 句 →</span></button>
+      <button type="button" class="btn ghost home-sprint-link" data-page="learned">已背诵 <span>${sprintPageCards('learned').length} 句 →</span></button>
       <button type="button" class="btn ghost" data-page="life">生活用词 →</button>
       ${btn('按题型分类背诵 <span aria-hidden="true">→</span>', 'sentenceMode', 'ghost')}
       ${btn('随机默写 <span aria-hidden="true">→</span>', 'randomChallenge', 'ghost')}
       ${btn('按中文查替换表达 <span>→</span>', 'toPhrases', 'ghost')}
       <button type="button" class="btn ghost" data-page="history">背诵记录 <span>→</span></button>
+      <button type="button" class="btn ghost" data-page="favorites">我的收藏 <span>→</span></button>
     </div>
     <section class="home-archive" aria-labelledby="home-essays">
       <div class="panelTitle">
@@ -2556,7 +2561,7 @@ function priorityIsHidden(id) {
 function setPriorityHidden(id, hidden) {
   if ((!LIFE_WORD_BY_ID.has(id) && !data.phrases.some(p=>p.id===id && isSentenceMaterial(p))) || priorityIsHidden(id)===hidden) return false;
   const previous=priorityRecallMap(data)[id];
-  data.priorityRecall={...priorityRecallMap(data),[id]:{hidden,updatedAt:Math.max(Date.now(),(previous?.updatedAt||0)+1)}};
+  data.priorityRecall={...priorityRecallMap(data),[id]:{...previous,hidden,updatedAt:Math.max(Date.now(),(previous?.updatedAt||0)+1)}};
   // A hide is practice state, not essay content. Do not overwrite another device's library update.
   save({practiceOnly:true});
   return true;
@@ -2660,7 +2665,7 @@ function priorityFocus(id) {
 function handlePriorityAction(action) {
   const [command,...parts]=action.split(':'),value=parts.join(':');
   if(command==='priorityOpen'){
-    ui.patternMode='priority';ui.priorityFocusId=null;ui.priorityFilter='pending';ui.priorityQuery='';ui.essay=null;return showPage('patterns');
+    ui.patternMode='priority';ui.priorityFocusId=null;ui.priorityFilter='pending';ui.priorityQuery='';ui.essay=null;return showPage('sprint');
   }
   if(command==='priorityMode'){
     ui.patternMode=value==='category'?'category':'priority';ui.priorityFocusId=null;ui.priorityReveal=false;return draw();
@@ -2698,6 +2703,100 @@ function handlePriorityAction(action) {
   }
 }
 
+
+
+/* Sprint book: one bilingual sentence index. Existing priorityRecall entries are
+   the sole persisted state: hidden=true learned; hidden=false explicitly queued.
+   The optional sprintRank records hand-curated order, not a second mastery flag. */
+function sprintSentenceKey(text) {
+  return normalizeSearch(text).replace(/[“”]/g,'"').replace(/[.!?。]+$/,'').trim();
+}
+function getSprintCards() {
+  const recall=priorityRecallMap(data), groups=new Map();
+  for (const phrase of data.phrases) {
+    if (!isSentenceMaterial(phrase) || !phrase.zh?.trim() ||
+        /\[[^\]]+\]|\{[^}]+\}|…|\.{3}|_{2,}/.test(phrase.en)) continue;
+    const key=sprintSentenceKey(phrase.en);
+    if(!groups.has(key)) groups.set(key,[]);
+    groups.get(key).push(phrase);
+  }
+  return [...groups.values()].map(phrases=>{
+    const events=phrases.map(p=>recall[p.id]).filter(Boolean);
+    // A duplicate is shown only once; latest explicit action wins.
+    const latest=events.reduce((best,event)=>!best||event.updatedAt>best.updatedAt||
+      (event.updatedAt===best.updatedAt&&!event.hidden)?event:best,null);
+    const ranked=phrases.filter(p=>Number.isFinite(recall[p.id]?.sprintRank))
+      .sort((a,b)=>recall[a.id].sprintRank-recall[b.id].sprintRank);
+    const phrase=ranked[0]||phrases.find(p=>recall[p.id]?.hidden)||phrases[0];
+    return {phrase,ids:phrases.map(p=>p.id),state:latest?(latest.hidden?'learned':'sprint'):'other',
+      rank:ranked.length?recall[ranked[0].id].sprintRank:Infinity,
+      updatedAt:latest?.updatedAt||0,score:priorityValue(patternDetails(phrase)).score};
+  });
+}
+function sprintPageCards(page=ui.page, cards=getSprintCards()) {
+  return cards.filter(card=>page==='patterns'||card.state===page)
+    .sort((a,b)=>page==='learned'?b.updatedAt-a.updatedAt||a.rank-b.rank:
+      a.rank-b.rank||b.score-a.score||String(a.phrase.id).localeCompare(String(b.phrase.id),'en'));
+}
+function renderSprintPage() {
+  const page=ui.page, cards=getSprintCards(), selected=sprintPageCards(page,cards);
+  const title=NAMES[page], pending=cards.filter(c=>c.state==='sprint').length, learned=cards.filter(c=>c.state==='learned').length;
+  const desc=page==='sprint'?'考前精选，按重要程度排序。背熟即移入已背诵。':page==='learned'?'中英对照复习；忘记的句子随时移回需要背诵。':'全部完整好句；可以按需加入背诵清单。';
+  return `<section class="sprint-book">${layoutHeader(title,desc)}
+    <div class="sprint-summary" aria-label="背诵数量">
+      <button type="button" class="sprint-stat ${page==='sprint'?'current':''}" data-page="sprint">需要背诵 <b>${pending}</b></button>
+      <button type="button" class="sprint-stat ${page==='learned'?'current':''}" data-page="learned">已背诵 <b>${learned}</b></button>
+      <button type="button" class="sprint-stat ${page==='patterns'?'current':''}" data-page="patterns">全部好句 <b>${cards.length}</b></button>
+    </div>
+    <div class="sprint-toolbar"><input id="sprintSearch" class="search" type="search" placeholder="搜索中文或英文" aria-label="搜索好句" value="${esc(ui.sprintQueries[page]||'')}"><span id="sprintCount" class="counter" role="status"></span></div>
+    <div id="sprintList" class="sprint-list">${sprintRowsHTML(selected,page)}</div>
+  </section>`;
+}
+function sprintRowsHTML(cards,page) {
+  const terms=normalizeSearch(ui.sprintQueries[page]||'').split(' ').filter(Boolean);
+  const rows=cards.map((card,i)=>({...card,displayRank:i+1})).filter(({phrase})=>
+    terms.every(t=>normalizeSearch(phrase.en+' '+phrase.zh).includes(t)));
+  if(!rows.length)return '<div class="sprint-empty">'+(terms.length?'没有找到匹配的句子。':page==='sprint'?'待背清单已空，可以去全部好句添加。':page==='learned'?'还没有已背诵的句子。':'暂无好句，请登录同步或导入资料。')+'</div>';
+  return rows.map(({phrase,state,displayRank})=>{
+    const action=(label,cmd,cls='')=>`<button type="button" class="btn sprint-action ${cls}" data-action="sprint:${cmd}:${esc(phrase.id)}">${label}</button>`;
+    const actions=state==='learned'?action('重新背诵','queue','ghost'):state==='sprint'?
+      action('已背会','learn','soft'):` ${action('加入待背','queue','ghost')}${action('已背会','learn','soft')}`;
+    const status=page==='patterns'&&state!=='other'?`<span class="sprint-status ${state}">${state==='learned'?'已背诵':'需要背诵'}</span>`:'';
+    return `<article class="sprint-row"><span class="sprint-number">${String(displayRank).padStart(2,'0')}</span>
+      <div class="sprint-copy"><p class="sprint-en" lang="en">${esc(phrase.en)}</p><p class="sprint-zh">${esc(phrase.zh)}</p>
+        <div class="sprint-actions">${status}${actions}</div>
+      </div></article>`;
+  }).join('');
+}
+function updateSprintRows() {
+  const list=$('#sprintList'), count=$('#sprintCount');
+  if(!list||!count)return;
+  const cards=sprintPageCards(ui.page);
+  list.innerHTML=sprintRowsHTML(cards,ui.page);
+  count.textContent=list.querySelectorAll('.sprint-row').length+' 句';
+  list.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>act(b.dataset.action));
+}
+function attachSprintSearch() {
+  const search=$('#sprintSearch');if(!search)return;
+  onSearchInput(search,()=>{ui.sprintQueries[ui.page]=search.value;updateSprintRows();});
+  $('#sprintCount').textContent=$('#sprintList').querySelectorAll('.sprint-row').length+' 句';
+}
+function handleSprintAction(action) {
+  const [,cmd,...parts]=action.split(':'),id=parts.join(':');
+  if(!['queue','learn'].includes(cmd))return;
+  const card=getSprintCards().find(c=>c.ids.includes(id));
+  if(!card)return;
+  const hidden=cmd==='learn', previous=priorityRecallMap(data);
+  const updatedAt=Math.max(Date.now(),...card.ids.map(id=>(previous[id]?.updatedAt||0)+1));
+  // Reuse the old hidden-state map and sync mechanism. Mark duplicate records
+  // together so a previously mastered sentence cannot reappear through an alias.
+  const next={...previous};
+  for(const id of card.ids) next[id]={...previous[id],hidden,updatedAt};
+  data.priorityRecall=next;
+  save({practiceOnly:true});
+  const scroll=window.scrollY;draw();scrollTo(0,scroll);
+  toast(hidden?'已移入已背诵':'已加入需要背诵');
+}
 
 /* Life vocabulary: a public writing vocabulary bank, with private recall state in priorityRecall. */
 function lifeVisible() {
@@ -3462,6 +3561,7 @@ function handleRecallAction(action) {
   if (command === 'recallAll') startCategoryStudy(bank.cards, bank);
 }
 function act(action) {
+  if (action.startsWith('sprint:')) return handleSprintAction(action);
   if (action.startsWith('priority')) return handlePriorityAction(action);
   if (action.startsWith('life')) return handleLifeAction(action);
   if (action.startsWith('recall')) return handleRecallAction(action);
@@ -3969,7 +4069,7 @@ async function writeCloudSnapshot(owner, explicit) {
       contentDirty = false;
       synced = true;
       cloudError = '';
-      if (changed && ['home', 'history', 'patterns','life'].includes(ui.page)) draw();
+      if (changed && ['home', 'history', 'patterns','sprint','learned','life'].includes(ui.page)) draw();
       else refreshCloudStatus();
       if (explicit) toast('✓ 云端同步成功');
       return;
