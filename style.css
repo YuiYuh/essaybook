@@ -610,4 +610,4 @@ button:focus-visible, summary:focus-visible {
 .framework-table-wrap {overflow-x:auto;}
 .framework-table {border-collapse:collapse;width:100%;min-width:480px;font-size:14px;}
 .framework-table th,.framework-table td {border-bottom:1px solid var(--line);padding:9px 8px;text-align:left;vertical-align:top;}
-@media(max-width:760px){.mobileBottom{grid-template-columns:repeat(6,minmax(0,1fr));}.mobileBottom .navItem{font-size:clamp(10px,2.6vw,12px);padding-inline:2px;}}
+@media(max-width:900px){.mobileBottom{grid-template-columns:repeat(6,minmax(0,1fr));}.mobileBottom .navItem{font-size:clamp(10px,2.6vw,12px);padding-inline:2px;}}
