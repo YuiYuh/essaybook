@@ -594,3 +594,20 @@ button:focus-visible, summary:focus-visible {
   .sprint-en { font-size:18px; }
   .sprint-stat { padding:9px 10px; font-size:13px; }
 }
+
+/* Framework exam recall */
+.recall-prompt {color:var(--ink);font-size:16px;font-weight:600;margin:0 0 8px;}
+.framework-overview {display:grid;gap:8px;padding:14px 0;border-bottom:1px solid var(--line);}
+.framework-overview progress {width:100%;height:7px;accent-color:var(--accent);}
+.framework-group {margin:24px 0 32px;}
+.framework-group .sectionTitle {margin:0 0 6px;}
+.framework-group .secondary {line-height:1.65;}
+.framework-answer {white-space:pre-wrap;margin:10px 0;font-size:18px;}
+.framework-note {white-space:pre-wrap;margin:8px 0;}
+.framework-tabs {gap:4px;}
+.framework-audit {padding:18px 0;border-top:1px solid var(--line);}
+.framework-audit summary {cursor:pointer;font-weight:650;min-height:44px;padding:10px 0;}
+.framework-table-wrap {overflow-x:auto;}
+.framework-table {border-collapse:collapse;width:100%;min-width:480px;font-size:14px;}
+.framework-table th,.framework-table td {border-bottom:1px solid var(--line);padding:9px 8px;text-align:left;vertical-align:top;}
+@media(max-width:760px){.mobileBottom{grid-template-columns:repeat(6,minmax(0,1fr));}.mobileBottom .navItem{font-size:clamp(10px,2.6vw,12px);padding-inline:2px;}}
