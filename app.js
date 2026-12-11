@@ -1,9 +1,14 @@
 /* EssayBook: public application shell. Private writing data is never bundled here. */
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const NAMES={home:'首页',history:'背诵记录',challenge:'随机默写',essays:'我的作文',sentences:'分类背诵',patterns:'全部好句',life:'生活用词',sprint:'需要背诵',learned:'已背诵',study:'好句背诵',phrases:'替换表达',favorites:'我的收藏',settings:'设置'};
-const NAV=['home','essays','sentences','patterns','life','history','sprint','learned'];
+const NAMES={framework:'框架背诵',home:'首页',history:'背诵记录',challenge:'随机默写',essays:'我的作文',sentences:'分类背诵',patterns:'全部好句',life:'生活用词',sprint:'需要背诵',learned:'已背诵',study:'好句背诵',phrases:'替换表达',favorites:'我的收藏',settings:'设置'};
+const NAV=['home','framework','essays','sentences','patterns','life','history','sprint','learned'];
 const TOOLS_NAV=['phrases','favorites'];
-const MOBILE_NAV=['home','essays','patterns','sprint','learned'];
+const MOBILE_NAV=['home','framework','essays','patterns','sprint','learned'];
+/* Exam frameworks: public generic teaching material, no private essays or accounts. */
+const FRAMEWORK_GROUPS=[{"id":"picture","title":"大作文 · 图画描述","guide":"单图（人物、动作、场景）→双图比较或对话/标题→寓意。一般现在时；只描述关键细节。","years":"2012、2013、2014、2015、2016、2017、2018、2019、2020、2021、2022、2023","cards":[{"id":"framework-v1-picture-1","zh":"单图：交代场景和人物动作","en":"The picture depicts [场景], in which [人物] is/are [动作].","note":"2015 手机：In the picture, four young people sit around a dinner table, each absorbed in a mobile phone.","tier":"必背"},{"id":"framework-v1-picture-2","zh":"单图：同一图中两人动作或观点对比","en":"One [人物] [动作/观点], while the other [相反动作/观点].","note":"2019 登山：One climber is ready to give up halfway, while his companion urges him to carry on.","tier":"必背"},{"id":"framework-v1-picture-3","zh":"双图：左图与右图","en":"In the left-hand picture, [描述], whereas in the right-hand picture, [描述].","note":"2017 藏书与读书：一人收藏书，另一人真正阅读。","tier":"必背"},{"id":"framework-v1-picture-4","zh":"双图：时间变化或前后呼应","en":"In the first picture, [过去场景]. Years later, as shown in the second picture, [变化].","note":"2014 相携：母亲牵着女儿，后来女儿扶着母亲。","tier":"备选"},{"id":"framework-v1-picture-5","zh":"对话与图注：转述对话 / 引用标题","en":"[人物] wonders whether [间接疑问句], while [人物] replies that [观点].\nThe caption below the drawing reads, “[原文]”.","note":"2018、2019、2021、2022；有标题才写 caption，不必逐字抄全部对话。","tier":"必背"},{"id":"framework-v1-picture-6","zh":"单图多元素：对照/共同场景","en":"In the foreground, [近处主体], while in the background, [远处细节].","note":"2023 龙舟赛：突出比赛、观众以及参与热情。","tier":"备选"}]},{"id":"chart","title":"大作文 · 图表描述","guide":"读标题、单位、时间；总趋势＋2—3个关键数据。静态不写增长；动态注意时态，单位和百分点。","years":"2024、2025、2026；折线等为形式备选","cards":[{"id":"framework-v1-chart-1","zh":"图表开头：柱状图/折线图/饼图/表格展示什么","en":"The [bar chart / line graph / pie chart / table] illustrates [指标/调查主题] [范围/时间].","note":"2025：The table illustrates changes in the ownership of household appliances per 100 households from 2014 to 2023.","tier":"必背"},{"id":"framework-v1-chart-2","zh":"动态图：从A增加/下降到B","en":"The number of [名词复数] rose/fell from [A] in [起始时间] to [B] in [结束时间].","note":"2024 公园数量；若是百分比，用 The proportion/share of ...。","tier":"必背"},{"id":"framework-v1-chart-3","zh":"动态图：两组相反趋势/对比","en":"While the figure for [A] increased from [起值] to [终值], that for [B] declined over the same period.","note":"figure 指数值；that 代替 the figure。","tier":"必背"},{"id":"framework-v1-chart-4","zh":"动态图：峰值、波动、持平","en":"The figure peaked at [数值] in [年份] before falling to [数值]. / It remained relatively stable at around [数值].","note":"折线题备用；只有实际存在峰值/波动才写。","tier":"备选"},{"id":"framework-v1-chart-5","zh":"静态图：最大比例与后续排名","en":"[A] accounts for the largest share, at [X]%, followed by [B] at [Y]%.","note":"2026 接受度；调查数据用一般现在时或按题中时间。最大占比不一定过半。","tier":"必背"},{"id":"framework-v1-chart-6","zh":"静态图：分别、最少与差异","en":"[A] and [B] account for [X]% and [Y]%, respectively, while [C] represents the smallest share.","note":"2026 关注点；respectively 表示一一对应。","tier":"必背"},{"id":"framework-v1-chart-7","zh":"增长幅度：百分点与倍数","en":"The share of [A] increased by [X] percentage points, from [起值]% to [终值]%. / The figure for [A] is twice that for [B].","note":"28%→40%是12个百分点，不是增长12%；倍数只在准确时使用。","tier":"备选"},{"id":"framework-v1-chart-8","zh":"混合图表：图画和柱状图结合","en":"The picture and the bar chart show two aspects of the same development. The picture depicts [场景], while the chart shows [主要数据趋势].","note":"2024 公园：居民健身与公园数量增长。","tier":"必背"},{"id":"framework-v1-chart-9","zh":"双图表：分别概述、建立联系","en":"The two charts show [第一张主题] and [第二张主题], respectively. According to the first chart, [关键数据]. The second chart reveals that [另一关键发现].","note":"2026 养老机器人：接受度＋关注点；两图都要描述。","tier":"必背"}]},{"id":"link","title":"大作文 · 首段到主体与段内衔接","guide":"图画提炼寓意；图表解释现象。主体每个论点都要有原因或结果，避免只堆连接词。","years":"适用于全部年份","cards":[{"id":"framework-v1-link-1","zh":"图画到寓意：图画突出……的重要性/问题","en":"The drawing highlights the importance of [名词/动名词]. / The scene draws our attention to the problem of [名词/动名词].","note":"正面用 importance，负面用 problem。","tier":"必背"},{"id":"framework-v1-link-2","zh":"图表到原因：多个因素解释趋势","en":"A combination of factors may account for this trend. / Several factors may help explain these findings.","note":"静态用 findings/pattern，动态图才用 trend。","tier":"必背"},{"id":"framework-v1-link-3","zh":"递进与新角度：另一个因素","en":"Another factor that cannot be overlooked is [名词短语/that从句].","note":"或 Beyond [已述因素], [另一因素] also plays a role. 不是机械重复 What's more。","tier":"必背"},{"id":"framework-v1-link-4","zh":"结果与解释：因果、换言之","en":"As a result, [结果]. / This is because [原因]. / In other words, [更具体解释].","note":"用已有动词搭配填入；论点→机制→结果。","tier":"必背"},{"id":"framework-v1-link-5","zh":"举例与辩证：具体例子、让步","en":"For instance, [具体例子]. / While [承认事实/优势], [指出限制或另一面].","note":"不要为了句式编造调查数据。","tier":"必背"},{"id":"framework-v1-link-6","zh":"文字材料/提纲题备用：转述核心观点","en":"The material raises an important question about [主题]. In my view, [观点].","note":"未将此形式计入近15年已考图表/图画频次。按题目任务写，不套描图。","tier":"备选"}]},{"id":"end","title":"大作文 · 结尾","guide":"总结/措施/展望，选与立意匹配的一种。不要空喊口号或重复数字。","years":"适用于全部年份","cards":[{"id":"framework-v1-end-1","zh":"正面主题：行动建议和意义","en":"A practical first step is to [具体行动]. By doing so, we can [实际意义].","note":"2017 阅读：每天留时间阅读和反思。","tier":"必背"},{"id":"framework-v1-end-2","zh":"负面主题：针对性措施","en":"To address this problem, [主体] should [措施], while [另一主体] can [措施].","note":"2015 手机：用餐时减少手机使用、重视面对面交流。","tier":"必背"},{"id":"framework-v1-end-3","zh":"辩证主题：承认价值，补充条件","en":"While [A] deserves recognition, [B] should not be overlooked. Only by [动名词] can we [目标].","note":"2026 养老机器人：肯定价值，同时保障安全。","tier":"必背"},{"id":"framework-v1-end-4","zh":"自然总结/展望：条件＋结果","en":"If [具体条件], [积极结果] is likely to follow. / [主题] can bring lasting benefits, provided that [条件].","note":"不必每篇都用倒装或 In conclusion。","tier":"备选"}]},{"id":"format","title":"小作文 · 通用格式与衔接","guide":"约100词；首段目的、主体逐项完成任务、结尾回应交际目的。题目指定署名优先，不写地址（若题目禁止）。","years":"全部书信/邮件及通知","cards":[{"id":"framework-v1-format-1","zh":"书信格式：称呼、正文、落款","en":"Dear [姓名/Professor + 姓氏],\n\n[写信目的]\n\n[任务1 + 任务2]\n\n[针对性结尾]\n\nYours sincerely,\nLi Ming","note":"不知道姓名：Dear Sir or Madam,；朋友可用 Yours,；正式以题目要求为准。署名不要写真名。","tier":"必背"},{"id":"framework-v1-format-2","zh":"回复邮件：回应来信＋交代两个任务","en":"Thank you for your interest in [主题]. I'd be happy to share some details about [任务1] and [任务2].","note":"2019、2024—2026；第二项若为建议，可改 offer some practical advice on ...。","tier":"必背"},{"id":"framework-v1-format-3","zh":"主体衔接：从任务一自然切到任务二","en":"As for [任务2], [具体回应]. / Regarding [任务2], [具体回应].","note":"不必每段都 To begin with / What's more。","tier":"必背"},{"id":"framework-v1-format-4","zh":"提供进一步帮助：通用结尾","en":"Should you need any further information, please feel free to contact me.","note":"可将 information 换为 assistance/advice，advice 不可数。","tier":"必背"}]},{"id":"letter","title":"小作文 · 高频书信","guide":"每类只背首尾和中文任务顺序；中间填具体对象、行动、理由。","years":"2012—2026 高频类型","cards":[{"id":"framework-v1-letter-1","zh":"建议信：目的→两条具体建议及好处→期待有用","en":"I'm writing to offer you some practical advice on [主题].\nYou could [建议], which would [好处]. It is also advisable to [建议].\nI hope you find these suggestions helpful.","note":"2012 留学生生活、2014 学生体质、2021 求职、2024 古代科学家报告。","tier":"必背"},{"id":"framework-v1-letter-2","zh":"推荐信：推荐对象→两个具体理由→期待采纳","en":"I would highly recommend [对象] because [理由].\nWhat makes it particularly appealing is [具体特点].\nI hope you will find it worthwhile.","note":"2015 书籍、2017 景点；成语题先给中文成语或译名。","tier":"必背"},{"id":"framework-v1-letter-3","zh":"邀请信：邀请角色→时间地点活动→确认出席","en":"I am writing to invite you to [参加/担任角色].\nThe event will take place at [地点] on [日期], and will feature [内容].\nWe would be delighted if you could join us. Could you let us know by [日期] whether you can attend?","note":"2013、2022 演讲比赛评委，2018 毕业典礼。","tier":"必背"},{"id":"framework-v1-letter-4","zh":"介绍/告知信：对象→具体细节→行动信息","en":"I'd like to introduce [对象], which [特点/目的].\n[具体内容]. If you're interested, you can [参与方式].\nPlease feel free to contact me for further details.","note":"2025 工匠展、2026 家书展出；回应问到的时间地点/安排。","tier":"必背"},{"id":"framework-v1-letter-5","zh":"欢迎＋建议：欢迎→生活学习建议→祝愿","en":"Welcome to [学校/地点]! I'm writing to offer a few tips to help you settle in.\nIt would be helpful to [建议].\nI hope you have a pleasant stay here.","note":"2012 欢迎国际学生；也可配合建议信。","tier":"备选"},{"id":"framework-v1-letter-6","zh":"综合回复：答复询问＋接受/分工/安排","en":"I'm glad to hear of your interest in [活动].\n[回答对方第一个问题]. As for [第二个问题], you could [具体行动].\nLet me know if [需要确认的事项].","note":"2019 支教项目、2025 工匠展筹备、2026 家书与参观。若不能接受邀请，明确说明并给替代安排。","tier":"必背"}]},{"id":"notice","title":"小作文 · 通知与招募","guide":"Notice 居中→日期（有要求则写）→活动目的/对象→时间地点/资格/报名→发布单位按题目。非书信，无 Dear/Yours（除非题目明确要求）。","years":"2016、2020、2023；2010 招募备用","cards":[{"id":"framework-v1-notice-1","zh":"通知：活动告知、服务说明","en":"Notice\n\n[活动] will be held at [地点] on [时间]. The event aims to [目的].\n[具体安排与要求]. For further information, please contact [联系方式].\n\n[发布单位/题目指定署名]","note":"2016 图书馆服务、2020 歌唱比赛。服务类用 This notice is intended to brief you on [服务]。","tier":"必背"},{"id":"framework-v1-notice-2","zh":"招募通知：对象、条件、报名、截止","en":"Notice\n\nWe are recruiting [人员] to [任务].\nApplicants should [资格要求] and be available [时间]. Interested students should submit their applications by [截止日期] via [方式].\n\n[发布单位/指定署名]","note":"2023 校园体育研究项目；不要漏申请方式和截止。","tier":"必背"}]},{"id":"extra","title":"小作文 · 低频与未考形式备用","guide":"近15年未必单独命题，不计入高频统计。只记差异，沿用通用格式。","years":"早年英语一/应用文常见功能补充","cards":[{"id":"framework-v1-extra-1","zh":"申请信：申请岗位→资格、经历、可用时间→面试","en":"I am writing to apply for [岗位].\nMy experience in [领域] has equipped me with [技能]. I am available [时间].\nI would welcome the opportunity to discuss my application in an interview.","note":"文化展讲解员：语言能力、文化知识、志愿经历。","tier":"备选"},{"id":"framework-v1-extra-2","zh":"询问信/求助信：说明缘由→具体问题/请求→感谢","en":"I'm writing to ask about [事项].\nCould you tell me [疑问词+陈述语序]? I would also appreciate your advice on [问题].\nThank you for your time and assistance.","note":"问题具体；不要把间接疑问句写成倒装。","tier":"备选"},{"id":"framework-v1-extra-3","zh":"请求信：明确请求→缘由→感谢","en":"I am writing to ask whether you could [请求].\n[原因与可行安排].\nI would be grateful for your assistance.","note":"与询问信共用感谢结尾。","tier":"备选"},{"id":"framework-v1-extra-4","zh":"道歉信：道歉→简洁原因→弥补方案→再次致歉","en":"I'm writing to apologize for [事情].\n[原因]. To make up for it, I can [补救措施].\nPlease accept my sincere apologies.","note":"早年2008 误带CD；不要只解释不补救。","tier":"备选"},{"id":"framework-v1-extra-5","zh":"感谢信：感谢事项→具体帮助及影响→再次感谢","en":"Thank you for [名词/动名词].\nYour help enabled me to [具体结果].\nI truly appreciate your kindness and support.","note":"不要只写 Thank you 三遍。","tier":"备选"},{"id":"framework-v1-extra-6","zh":"祝贺信：祝贺→肯定成果→祝愿","en":"Congratulations on [名词/动名词]!\n[具体成就及意义].\nI wish you every success in [未来事项].","note":"祝贺后若要求建议，接建议信模块。","tier":"备选"},{"id":"framework-v1-extra-7","zh":"投诉信：说明问题→事实→明确解决要求","en":"I'm writing to express my dissatisfaction with [对象].\n[具体问题及影响]. I would appreciate [合理解决方式].\nI look forward to your prompt response.","note":"保持礼貌，不用威胁语气。","tier":"备选"},{"id":"framework-v1-extra-8","zh":"慰问/安慰信：表达关心→帮助→祝愿","en":"I'm sorry to hear about [困难].\nPlease let me know if there is anything I can do to help.\nI hope things will get better soon.","note":"提供具体帮助可替代第二句。","tier":"备选"},{"id":"framework-v1-extra-9","zh":"辞职信：辞职意向→理由→交接及致歉","en":"I am writing to resign from my position as [岗位].\n[合理原因]. I will do my best to ensure a smooth handover.\nThank you for your understanding.","note":"早年2005；正式语体。","tier":"备选"},{"id":"framework-v1-extra-10","zh":"倡议书/公开呼吁：问题→行动→号召","en":"We are calling on [对象] to [行动].\nTo make a difference, we can [具体措施].\nLet's work together to [目标].","note":"若题目要求公开信或通知，格式随题；不是近15年单独已考类型。","tier":"备选"},{"id":"framework-v1-extra-11","zh":"备忘录/报告/摘要：非书信备用","en":"To: [收件人]\nFrom: [发件人]\nSubject: [主题]\n\n[目的 → 事实 → 建议/下一步]","note":"备忘录格式示意；报告用标题与事实、建议；摘要只概括原文，不自行评论。按题面要求优先。","tier":"备选"}]}];
+const FRAMEWORK_YEARS=[["2012","单图对话·乐观心态","欢迎＋建议信·留学生生活"],["2013","单图·毕业选择","邀请信·演讲比赛评委"],["2014","双图·相携与孝道","建议信·改善学生体质"],["2015","单图·手机与聚会","推荐信·书籍"],["2016","双图·言传身教","通知·图书馆服务"],["2017","双图对比·藏书与阅读","推荐信·旅游景点"],["2018","单图对比·选课选择","邀请信·毕业典礼"],["2019","单图对话·途中坚持","回复信·农村小学支教"],["2020","双图·习惯与行动","通知·歌唱比赛"],["2021","单图对话·兴趣/文化","建议信·在中国求职"],["2022","单图对话·跨专业讲座","邀请信·演讲比赛评委"],["2023","单图综合·龙舟赛","招募通知·校园体育研究"],["2024","图画＋柱状图·城市公园","回复＋建议·古代科学家报告"],["2025","动态表格·家电拥有量","回复＋介绍/分工·工匠展"],["2026","饼图＋柱状图·养老机器人","回复＋介绍/告知·手写家书与展出"]];
+const FRAMEWORK_SOURCES=[["2012–2026题型索引","https://www.jaydreamy.com/knowledge/read/english/english-16/"],["2012–2022小作文汇总","https://m.kyzs.com/article/14062.html"],["2012–2020大作文主题","https://www.xdf.cn/204/202409/13929663.html"],["2023–2025题目索引","https://k.feikntn111.com/exam/writing"],["2024–2026近年题目","https://mtoutiao.xdf.cn/kaoyan/202611/15491348.html"],["2026原题解析","https://kaoyan.xdf.cn/202512/15065818.html"]];
+
 const LIFE_WORDS = [
   {
     "id": "life-v1-02-01",
@@ -1820,7 +1825,7 @@ let contentDirty = false;
 let cloudError = '';
 let initialCloudPending = Boolean(config.url && config.key);
 const PHRASE_PAGE_SIZE = 40;
-let ui={page:['patterns','life','sprint','learned'].includes(new URLSearchParams(location.search).get('page')) ? new URLSearchParams(location.search).get('page') : 'home',sprintQueries:{patterns:'',sprint:'',learned:''},patternQuery:'',patternFormat:'',patternSection:'',patternMode:'priority',priorityScope:'patterns',priorityFilter:'pending',priorityQuery:'',priorityFocusId:null,priorityReveal:false,priorityUndo:null,lifeMode:'recall',lifeFilter:'pending',lifeQuery:'',lifeTopic:'',lifeFocusId:null,lifeReveal:false,lifeUndo:null,challenge:null,essay:null,variant:'final',readMode:'cn',shown:{},phraseQuery:'',phraseFilter:'expressions',phraseLimit:PHRASE_PAGE_SIZE,essayFilter:'all',onlyFavorites:false,sentenceKind:'essay',sentenceFormat:'picture',sentenceSection:'opening',studySelection:new Set(),showStudySelection:false,studyList:[],studyResults:new Map(),studyIndex:0,studyTitle:'好句背诵',studyReturn:'phrases',reveal:false,typed:'',comparison:false,changesOnly:false};
+let ui={page:['framework','patterns','life','sprint','learned'].includes(new URLSearchParams(location.search).get('page')) ? new URLSearchParams(location.search).get('page') : 'home',sprintQueries:{patterns:'',sprint:'',learned:''},sprintRevealAll:false,sprintRevealed:new Set(),frameworkGroup:'all',frameworkFilter:'core',frameworkRevealAll:false,frameworkRevealed:new Set(),patternQuery:'',patternFormat:'',patternSection:'',patternMode:'priority',priorityScope:'patterns',priorityFilter:'pending',priorityQuery:'',priorityFocusId:null,priorityReveal:false,priorityUndo:null,lifeMode:'recall',lifeFilter:'pending',lifeQuery:'',lifeTopic:'',lifeFocusId:null,lifeReveal:false,lifeUndo:null,challenge:null,essay:null,variant:'final',readMode:'cn',shown:{},phraseQuery:'',phraseFilter:'expressions',phraseLimit:PHRASE_PAGE_SIZE,essayFilter:'all',onlyFavorites:false,sentenceKind:'essay',sentenceFormat:'picture',sentenceSection:'opening',studySelection:new Set(),showStudySelection:false,studyList:[],studyResults:new Map(),studyIndex:0,studyTitle:'好句背诵',studyReturn:'phrases',reveal:false,typed:'',comparison:false,changesOnly:false};
 function loadData(){try{return {...blank(),...JSON.parse(localStorage.getItem(KEY))}}catch{return blank()}}
 function loadConfig(){let stored={};try{stored=JSON.parse(localStorage.getItem(CONFIG))||{}}catch{}const preset=window.ESSAYBOOK_CLOUD||{};const ready=preset.key && !preset.key.startsWith('REPLACE_WITH_');return ready?{url:preset.url,key:preset.key}:stored}
 function recoveryKeys() {
@@ -1924,6 +1929,10 @@ function showPage(page) {
   if (page !== 'challenge') clearChallenge();
   if (page !== 'patterns') {ui.priorityFocusId=null;ui.priorityReveal=false;}
   if (page !== 'life') {ui.lifeFocusId=null;ui.lifeReveal=false;}
+  if (ui.page !== page) {
+    ui.sprintRevealAll=false; ui.sprintRevealed.clear();
+    ui.frameworkRevealAll=false; ui.frameworkRevealed.clear();
+  }
   ui.page = page;
   ui.comparison = false;
   ui.changesOnly = false;
@@ -1948,7 +1957,7 @@ function navBar() {
 function draw() {
   navBar();
   if (ui.page !== 'phrases' || !$('#phraseSearch')) {
-    const render = {home:renderHome,history:renderHistory,challenge:renderChallenge,essays:renderEssays,sentences:renderSentenceBank,patterns:renderSprintPage,sprint:renderSprintPage,learned:renderSprintPage,life:renderLife,study:renderStudy,phrases:renderPhrases,favorites:renderFavorites,settings:renderSettings};
+    const render = {framework:renderFramework,home:renderHome,history:renderHistory,challenge:renderChallenge,essays:renderEssays,sentences:renderSentenceBank,patterns:renderSprintPage,sprint:renderSprintPage,learned:renderSprintPage,life:renderLife,study:renderStudy,phrases:renderPhrases,favorites:renderFavorites,settings:renderSettings};
     $('#app').innerHTML = render[ui.page]();
     if (ui.page === 'phrases') attachPhraseSearch();
     if (['patterns','sprint','learned'].includes(ui.page)) attachSprintSearch();
@@ -1980,6 +1989,7 @@ function renderHome() {
     ${renderRoundResume()}
     ${renderDailyStudy()}
     <div class="home-tools" role="group" aria-label="学习工具">
+      <button type="button" class="btn ghost home-sprint-link" data-page="framework">框架背诵 <span>考前首尾与格式 →</span></button>
       <button type="button" class="btn ghost home-sprint-link" data-page="sprint">需要背诵 <span>${sprintPageCards('sprint').length} 句 →</span></button>
       <button type="button" class="btn ghost home-sprint-link" data-page="learned">已背诵 <span>${sprintPageCards('learned').length} 句 →</span></button>
       <button type="button" class="btn ghost" data-page="life">生活用词 →</button>
@@ -2741,7 +2751,7 @@ function sprintPageCards(page=ui.page, cards=getSprintCards()) {
 function renderSprintPage() {
   const page=ui.page, cards=getSprintCards(), selected=sprintPageCards(page,cards);
   const title=NAMES[page], pending=cards.filter(c=>c.state==='sprint').length, learned=cards.filter(c=>c.state==='learned').length;
-  const desc=page==='sprint'?'考前精选，按重要程度排序。背熟即移入已背诵。':page==='learned'?'中英对照复习；忘记的句子随时移回需要背诵。':'全部完整好句；可以按需加入背诵清单。';
+  const desc=page==='sprint'?'考前精选，默认只看中文。点显示答案核对，背熟再移入已背诵。':page==='learned'?'中英对照复习；忘记的句子随时移回需要背诵。':'全部完整好句；可以按需加入背诵清单。';
   return `<section class="sprint-book">${layoutHeader(title,desc)}
     <div class="sprint-summary" aria-label="背诵数量">
       <button type="button" class="sprint-stat ${page==='sprint'?'current':''}" data-page="sprint">需要背诵 <b>${pending}</b></button>
@@ -2749,6 +2759,7 @@ function renderSprintPage() {
       <button type="button" class="sprint-stat ${page==='patterns'?'current':''}" data-page="patterns">全部好句 <b>${cards.length}</b></button>
     </div>
     <div class="sprint-toolbar"><input id="sprintSearch" class="search" type="search" placeholder="搜索中文或英文" aria-label="搜索好句" value="${esc(ui.sprintQueries[page]||'')}"><span id="sprintCount" class="counter" role="status"></span></div>
+    ${page==='sprint'?`<div class="sprint-toolbar">${btn(ui.sprintRevealAll?'全部隐藏英文':'全部显示英文','sprint:toggleAll','ghost')}<span class="secondary">答案显隐不影响背诵进度</span></div>`:''}
     <div id="sprintList" class="sprint-list">${sprintRowsHTML(selected,page)}</div>
   </section>`;
 }
@@ -2762,9 +2773,12 @@ function sprintRowsHTML(cards,page) {
     const actions=state==='learned'?action('重新背诵','queue','ghost'):state==='sprint'?
       action('已背会','learn','soft'):` ${action('加入待背','queue','ghost')}${action('已背会','learn','soft')}`;
     const status=page==='patterns'&&state!=='other'?`<span class="sprint-status ${state}">${state==='learned'?'已背诵':'需要背诵'}</span>`:'';
+    const reveal=page!=='sprint'||ui.sprintRevealAll||ui.sprintRevealed.has(phrase.id);
+    const answer=reveal?`<p class="sprint-en" lang="en">${esc(phrase.en)}</p>`:'';
+    const revealButton=page==='sprint'&&!ui.sprintRevealAll?action(reveal?'隐藏英文':'显示英文','reveal','ghost'):'';
     return `<article class="sprint-row"><span class="sprint-number">${String(displayRank).padStart(2,'0')}</span>
-      <div class="sprint-copy"><p class="sprint-en" lang="en">${esc(phrase.en)}</p><p class="sprint-zh">${esc(phrase.zh)}</p>
-        <div class="sprint-actions">${status}${actions}</div>
+      <div class="sprint-copy">${page==='sprint'?`<p class="sprint-zh recall-prompt">${esc(phrase.zh)}</p>${answer}`:`${answer}<p class="sprint-zh">${esc(phrase.zh)}</p>`}
+        <div class="sprint-actions">${status}${revealButton}${actions}</div>
       </div></article>`;
   }).join('');
 }
@@ -2783,7 +2797,10 @@ function attachSprintSearch() {
 }
 function handleSprintAction(action) {
   const [,cmd,...parts]=action.split(':'),id=parts.join(':');
+  if(cmd==='toggleAll'){ui.sprintRevealAll=!ui.sprintRevealAll;ui.sprintRevealed.clear();return redrawAtScroll();}
+  if(cmd==='reveal'){if(ui.sprintRevealed.has(id))ui.sprintRevealed.delete(id);else ui.sprintRevealed.add(id);return updateSprintRows();}
   if(!['queue','learn'].includes(cmd))return;
+  ui.sprintRevealed.delete(id);
   const card=getSprintCards().find(c=>c.ids.includes(id));
   if(!card)return;
   const hidden=cmd==='learn', previous=priorityRecallMap(data);
@@ -2796,6 +2813,45 @@ function handleSprintAction(action) {
   save({practiceOnly:true});
   const scroll=window.scrollY;draw();scrollTo(0,scroll);
   toast(hidden?'已移入已背诵':'已加入需要背诵');
+}
+
+
+/* Framework recall: view state is local; mastery reuses merged cloud priorityRecall. */
+function redrawAtScroll(){const y=window.scrollY;draw();scrollTo(0,y);}
+function frameworkCards(){return FRAMEWORK_GROUPS.flatMap(g=>g.cards);}
+function renderFramework(){
+  const cards=frameworkCards(), learned=cards.filter(c=>priorityIsHidden(c.id)).length;
+  const core=cards.filter(c=>c.tier==='必背'), coreDone=core.filter(c=>priorityIsHidden(c.id)).length;
+  const chosen=FRAMEWORK_GROUPS.filter(g=>ui.frameworkGroup==='all'||ui.frameworkGroup===g.id);
+  const filtered=c=>ui.frameworkFilter==='all'||(ui.frameworkFilter==='core'&&c.tier==='必背'&&!priorityIsHidden(c.id))||(ui.frameworkFilter==='pending'&&!priorityIsHidden(c.id))||(ui.frameworkFilter==='learned'&&priorityIsHidden(c.id));
+  const tab=(label,id,current)=>`<button type="button" class="sprint-stat ${current?'current':''}" data-action="framework:${id}" aria-pressed="${current}">${esc(label)}</button>`;
+  const groups=chosen.map(g=>{
+    const items=g.cards.filter(filtered);
+    if(!items.length)return '';
+    return `<section class="framework-group"><h2 class="sectionTitle">${esc(g.title)}</h2><p class="secondary">${esc(g.guide)}</p><small class="secondary">真题对应：${esc(g.years)}</small><div class="sprint-list">${items.map(c=>{
+      const reveal=ui.frameworkRevealAll||ui.frameworkRevealed.has(c.id);
+      const done=priorityIsHidden(c.id);
+      return `<article class="sprint-row framework-row"><span class="sprint-number">${c.tier==='必背'?'★':'○'}</span><div class="sprint-copy"><p class="sprint-zh recall-prompt">${esc(c.zh)}</p>${reveal?`<p class="sprint-en framework-answer" lang="en">${esc(c.en)}</p><p class="secondary framework-note">${esc(c.note)}</p>`:''}<div class="sprint-actions"><span class="sprint-status">${done?'已背诵':c.tier}</span>${!ui.frameworkRevealAll?btn(reveal?'隐藏英文':'显示英文','framework:reveal:'+c.id,'ghost'):''}${btn(done?'重新背诵':'已背会','framework:mark:'+c.id,'soft')}</div></div></article>`;
+    }).join('')}</div></section>`;
+  }).join('');
+  const table=`<details class="framework-audit"><summary>2012—2026 英语一真题分类 · 15年 / 30题</summary><p class="secondary">题型按任务功能归类，回信可能同时包含介绍、建议等；备选类型不等于近15年已考。</p><div class="framework-table-wrap"><table class="framework-table"><thead><tr><th>年份</th><th>大作文</th><th>小作文</th></tr></thead><tbody>${FRAMEWORK_YEARS.map(r=>`<tr>${r.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="secondary">核对资料：${FRAMEWORK_SOURCES.map(([label,url])=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`).join(' · ')}</p></details>`;
+  return `<section class="sprint-book framework-book">${layoutHeader('框架背诵','先记中文写作功能与全文顺序，再回忆英文。方括号为考场替换内容，不背整篇模板。')}
+    <div class="framework-overview"><b>必背 ${coreDone}/${core.length}</b><span class="secondary">全部框架 ${learned}/${cards.length} 已掌握</span><progress max="${core.length}" value="${coreDone}" aria-label="必背进度"></progress><p class="secondary">大作文：描述→解读/论证→评论。小作文：目的→完成题干任务→针对性结尾。先背必背，低频备选只查漏补缺。</p></div>
+    <div class="sprint-summary">${tab('必背待掌握','filter:core',ui.frameworkFilter==='core')}${tab('全部待背','filter:pending',ui.frameworkFilter==='pending')}${tab('已背诵','filter:learned',ui.frameworkFilter==='learned')}${tab('全部框架','filter:all',ui.frameworkFilter==='all')}</div>
+    <div class="sprint-summary framework-tabs">${tab('全部题型','group:all',ui.frameworkGroup==='all')}${FRAMEWORK_GROUPS.map(g=>tab(g.title.split(' · ')[1],'group:'+g.id,ui.frameworkGroup===g.id)).join('')}</div>
+    <div class="sprint-toolbar">${btn(ui.frameworkRevealAll?'全部隐藏英文':'全部显示英文','framework:all','ghost')}<span class="secondary">显隐独立，标记掌握才同步</span></div>
+    ${groups||'<div class="sprint-empty">此分类已无待背内容，可切换筛选复习。</div>'}${table}</section>`;
+}
+function handleFrameworkAction(action){
+  const [,cmd,id]=action.split(':');
+  if(cmd==='filter'&&['core','pending','learned','all'].includes(id)){ui.frameworkFilter=id;ui.frameworkRevealAll=false;ui.frameworkRevealed.clear();}
+  else if(cmd==='group'&&(id==='all'||FRAMEWORK_GROUPS.some(g=>g.id===id))){ui.frameworkGroup=id;ui.frameworkRevealAll=false;ui.frameworkRevealed.clear();}
+  else if(cmd==='all'){ui.frameworkRevealAll=!ui.frameworkRevealAll;ui.frameworkRevealed.clear();}
+  else if((cmd==='reveal'||cmd==='mark')&&frameworkCards().some(c=>c.id===id)){
+    if(cmd==='reveal'){if(ui.frameworkRevealed.has(id))ui.frameworkRevealed.delete(id);else ui.frameworkRevealed.add(id);}
+    else {const previous=priorityRecallMap(data)[id];const hidden=!priorityIsHidden(id);data.priorityRecall={...priorityRecallMap(data),[id]:{...previous,hidden,updatedAt:Math.max(Date.now(),(previous?.updatedAt||0)+1)}};ui.frameworkRevealed.delete(id);save({practiceOnly:true});toast(hidden?'框架已背会':'框架移回待背');}
+  }else return;
+  redrawAtScroll();
 }
 
 /* Life vocabulary: a public writing vocabulary bank, with private recall state in priorityRecall. */
@@ -3561,6 +3617,7 @@ function handleRecallAction(action) {
   if (command === 'recallAll') startCategoryStudy(bank.cards, bank);
 }
 function act(action) {
+  if (action.startsWith('framework:')) return handleFrameworkAction(action);
   if (action.startsWith('sprint:')) return handleSprintAction(action);
   if (action.startsWith('priority')) return handlePriorityAction(action);
   if (action.startsWith('life')) return handleLifeAction(action);
@@ -4069,7 +4126,7 @@ async function writeCloudSnapshot(owner, explicit) {
       contentDirty = false;
       synced = true;
       cloudError = '';
-      if (changed && ['home', 'history', 'patterns','sprint','learned','life'].includes(ui.page)) draw();
+      if (changed && ['home', 'history', 'patterns','sprint','learned','life','framework'].includes(ui.page)) draw();
       else refreshCloudStatus();
       if (explicit) toast('✓ 云端同步成功');
       return;
@@ -4130,7 +4187,7 @@ async function cloudLoad(explicit=false){
   else{synced=true;cloudError='';draw()}
  }catch(e){if(user?.id===owner)reportCloudError('同步失败',e)}
 }
-async function signOut(){if(db)await db.auth.signOut();closeActivePractice();clearStudySelection();ui.priorityFocusId=null;ui.priorityUndo=null;ui.priorityReveal=false;ui.lifeFocusId=null;ui.lifeReveal=false;ui.lifeUndo=null;user=null;synced=false;cloudError='';draw()}
+async function signOut(){ui.sprintRevealAll=false;ui.sprintRevealed.clear();ui.frameworkRevealAll=false;ui.frameworkRevealed.clear();if(db)await db.auth.signOut();closeActivePractice();clearStudySelection();ui.priorityFocusId=null;ui.priorityUndo=null;ui.priorityReveal=false;ui.lifeFocusId=null;ui.lifeReveal=false;ui.lifeUndo=null;user=null;synced=false;cloudError='';draw()}
 if(initialCloudPending)window.addEventListener('load',async()=>{
  try{await initCloud()}finally{initialCloudPending=false}
 });
