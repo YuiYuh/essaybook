@@ -1823,6 +1823,7 @@ let data=loadData(), config=loadConfig(), db=null, user=null, synced=false, loca
 let localRevision = 0;
 let contentDirty = false;
 let cloudError = '';
+let localCacheWarning = false;
 let initialCloudPending = Boolean(config.url && config.key);
 const PHRASE_PAGE_SIZE = 40;
 let ui={page:['framework','patterns','life','sprint','learned'].includes(new URLSearchParams(location.search).get('page')) ? new URLSearchParams(location.search).get('page') : 'home',sprintQueries:{patterns:'',sprint:'',learned:''},sprintRevealAll:false,sprintRevealed:new Set(),frameworkGroup:'all',frameworkFilter:'core',frameworkRevealAll:false,frameworkRevealed:new Set(),patternQuery:'',patternFormat:'',patternSection:'',patternMode:'priority',priorityScope:'patterns',priorityFilter:'pending',priorityQuery:'',priorityFocusId:null,priorityReveal:false,priorityUndo:null,lifeMode:'recall',lifeFilter:'pending',lifeQuery:'',lifeTopic:'',lifeFocusId:null,lifeReveal:false,lifeUndo:null,challenge:null,essay:null,variant:'final',readMode:'cn',shown:{},phraseQuery:'',phraseFilter:'expressions',phraseLimit:PHRASE_PAGE_SIZE,essayFilter:'all',onlyFavorites:false,sentenceKind:'essay',sentenceFormat:'picture',sentenceSection:'opening',studySelection:new Set(),showStudySelection:false,studyList:[],studyResults:new Map(),studyIndex:0,studyTitle:'好句背诵',studyReturn:'phrases',reveal:false,typed:'',comparison:false,changesOnly:false};
@@ -1872,6 +1873,70 @@ function saveRecoveryCopy(snapshot) {
   writeLocal(RECOVERY_PREFIX + timestamp, value);
 }
 
+// Archive recovery copies outside the small localStorage quota.
+function openRecoveryArchive(){
+  return new Promise((resolve,reject)=>{
+    if(!window.indexedDB)return reject(new Error('IndexedDB unavailable'));
+    const req=window.indexedDB.open('essaybook-recovery-v2',1);
+    req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('copies'))req.result.createObjectStore('copies',{keyPath:'key'});};
+    req.onerror=()=>reject(req.error||new Error('Archive unavailable'));
+    req.onblocked=()=>reject(new Error('Archive blocked'));
+    req.onsuccess=()=>resolve(req.result);
+  });
+}
+async function archiveRecoveryEntries(entries){
+  if(!entries.length)return;
+  const archive=await openRecoveryArchive();
+  try{
+    await new Promise((resolve,reject)=>{
+      const tx=archive.transaction('copies','readwrite'),store=tx.objectStore('copies');
+      for(const entry of entries)store.put(entry);
+      tx.oncomplete=resolve;
+      tx.onerror=tx.onabort=()=>reject(tx.error||new Error('Archive write failed'));
+    });
+  }finally{archive.close();}
+}
+async function migrateRecoveryCopies(){
+  const entries=recoveryKeys().map(key=>({key,value:localStorage.getItem(key)})).filter(x=>x.value!==null);
+  await archiveRecoveryEntries(entries);
+  // Never remove a unique copy until its archival transaction has committed.
+  for(const entry of entries)if(localStorage.getItem(entry.key)===entry.value)localStorage.removeItem(entry.key);
+}
+async function persistCloudCache(snapshot,recovery,stillCurrent=()=>true){
+  if(recovery){
+    try{await archiveRecoveryEntries([{key:RECOVERY_PREFIX+Date.now()+'-'+Math.random().toString(36).slice(2),value:JSON.stringify(recovery)}]);}
+    catch(error){
+      if(!stillCurrent())return null;
+      try{saveRecoveryCopy(recovery);}catch(e){return false;}
+    }
+  }
+  if(!stillCurrent())return null;
+  try{saveLocal(snapshot);return true;}
+  catch(error){
+    if(error.name!=='QuotaExceededError')return false;
+    try{await migrateRecoveryCopies();}catch(e){return false;}
+    if(!stillCurrent())return null;
+    try{saveLocal(snapshot);return true;}catch(e){return false;}
+  }
+}
+async function exportRecoveryArchive(){
+  try{
+    const entries=recoveryKeys().map(key=>({key,value:localStorage.getItem(key)})).filter(x=>x.value!==null);
+    try{
+      const archive=await openRecoveryArchive();
+      try{
+        entries.push(...await new Promise((resolve,reject)=>{
+          const req=archive.transaction('copies','readonly').objectStore('copies').getAll();
+          req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+        }));
+      }finally{archive.close();}
+    }catch(e){toast('归档不可读取，仅导出本机仍可访问的备份');}
+    const snapshots=[...new Map(entries.map(e=>[e.value,e])).values()].map(e=>({key:e.key,snapshot:JSON.parse(e.value)}));
+    if(!snapshots.length)return toast('暂无历史恢复备份');
+    downloadJSON({recoveryCopies:snapshots},'essaybook-recovery-archive-'+new Date().toISOString().slice(0,10)+'.json');
+  }catch(e){toast('恢复备份导出失败：'+e.message);}
+}
+
 // Supabase's JSONB output can reorder object keys without changing any data.
 function sameSnapshot(left, right) {
   if (left === right) return true;
@@ -1888,7 +1953,9 @@ function save({practiceOnly = false} = {}) {
   localRevision++;
   try {
     saveLocal();
+    localCacheWarning=false;
   } catch (error) {
+    localCacheWarning=true;
     reportCloudError('本机保存失败', error);
     if (!user || !db) throw error;
   }
@@ -1902,12 +1969,12 @@ function save({practiceOnly = false} = {}) {
 function toast(s){const e=$('#toast');e.textContent=s;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),2700)}
 function cloudNotice() {
   if (cloudError) return cloudError;
-  if (user) return synced ? '✓ 已连接云端，修改自动同步' : '正在连接或同步中';
+  if (user) return synced ? (localCacheWarning?'✓ 云端已同步；本机缓存空间不足，请保持联网。':'✓ 已连接云端，修改自动同步') : '正在连接或同步中';
   return config.url && config.key ? '连接已预配置，不用填写 URL 和 Key。' : '尚未配置公开连接密钥。';
 }
 
 function refreshCloudStatus() {
-  $('#cloudBadge').innerHTML = `<span class="dot ${user && synced ? 'green' : ''}"></span><span>${user && synced ? '云端已连接' : user ? '云端未同步' : '本地模式'}</span>`;
+  $('#cloudBadge').innerHTML = `<span class="dot ${user && synced ? 'green' : ''}"></span><span>${user && synced ? (localCacheWarning?'云端已同步 · 本机缓存不足':'云端已连接') : user ? '云端未同步' : '本地模式'}</span>`;
   const notice = $('#cloudSyncNotice');
   if (notice) notice.textContent = cloudNotice();
 }
@@ -3360,7 +3427,7 @@ function renderStudy() {
       ${last ? `<p class="secondary recall-last">上次标记为${last.label}</p>` : ''}
     </div></div>`;
 }
-function renderSettings(){return `${layoutHeader('账号与同步','只需要邮箱登录；网站自动连接云端，背诵记录自动保存。')}<div class="settingsGrid"><div class="panel"><div class="panelTitle"><h2>邮箱登录与自动同步</h2></div><p class="sub">${user?'已登录：'+esc(user.email||'当前账号'):'使用同一邮箱登录 iPad、iPhone 和 Mac，作文和背诵进度自动同步。'}</p><div class="notice" id="cloudSyncNotice" role="status">${esc(cloudNotice())}</div>${!user?`<div class="field"><label>邮箱（接收登录链接）</label><input id="supEmail" type="email" placeholder="your@email.com" autocomplete="email"/></div><div class="actions">${btn('发送邮箱登录链接','sendMagic','primary')}${btn('重新连接','connectCloud')}</div>`:`<div class="actions">${btn('立即同步','uploadCloud','primary')}${btn('从云端重新载入','downloadCloud')}${btn('退出登录','signOut')}</div>`}<p class="secondary">修改作文或标记背诵结果后会自动上传。不要同时在多台设备离线编辑同一份内容。</p></div><div class="panel"><div class="panelTitle"><h2>个人资料与备份</h2></div><p class="sub">即使云端正常，建议偶尔导出备份。</p><div class="actions">${btn('导入私人学习资料','import','soft')}${btn('导出完整备份','export')}</div><div class="notice warn">请勿把私人作文或 JSON 备份上传到公开 GitHub 仓库。</div></div></div>`}
+function renderSettings(){return `${layoutHeader('账号与同步','只需要邮箱登录；网站自动连接云端，背诵记录自动保存。')}<div class="settingsGrid"><div class="panel"><div class="panelTitle"><h2>邮箱登录与自动同步</h2></div><p class="sub">${user?'已登录：'+esc(user.email||'当前账号'):'使用同一邮箱登录 iPad、iPhone 和 Mac，作文和背诵进度自动同步。'}</p><div class="notice" id="cloudSyncNotice" role="status">${esc(cloudNotice())}</div>${!user?`<div class="field"><label>邮箱（接收登录链接）</label><input id="supEmail" type="email" placeholder="your@email.com" autocomplete="email"/></div><div class="actions">${btn('发送邮箱登录链接','sendMagic','primary')}${btn('重新连接','connectCloud')}</div>`:`<div class="actions">${btn('立即同步','uploadCloud','primary')}${btn('从云端重新载入','downloadCloud')}${btn('退出登录','signOut')}</div>`}<p class="secondary">修改作文或标记背诵结果后会自动上传。不要同时在多台设备离线编辑同一份内容。</p></div><div class="panel"><div class="panelTitle"><h2>个人资料与备份</h2></div><p class="sub">即使云端正常，建议偶尔导出备份。</p><div class="actions">${btn('导入私人学习资料','import','soft')}${btn('导出完整备份','export')}${btn('导出历史恢复备份','exportRecovery','ghost')}</div><div class="notice warn">请勿把私人作文或 JSON 备份上传到公开 GitHub 仓库。</div></div></div>`}
 
 function attach() {
   document.querySelectorAll('[data-page]').forEach(element => element.onclick = () => {
@@ -3660,6 +3727,7 @@ function act(action) {
     case 'studyFavorites':
       return startStudy(data.phrases.filter(phrase => isSentenceMaterial(phrase) && data.favorites.includes(phrase.id)).map(phrase => phrase.id));
     case 'import': return $('#importFile').click();
+    case 'exportRecovery': return exportRecoveryArchive();
     case 'export': return downloadJSON(data, 'essaybook-backup-' + new Date().toISOString().slice(0, 10) + '.json');
     case 'chooseEssay':
     case 'backEssays': ui.essay = null; return showPage('essays');
@@ -4117,18 +4185,20 @@ async function writeCloudSnapshot(owner, explicit) {
       if (!saved) continue;
       if (revision !== localRevision) return;
       const changed = !sameSnapshot(snapshot, data);
-      if (changed) {
-        saveLocal(snapshot);
-        data = snapshot;
+      if (changed || localCacheWarning) {
+        const cached=await persistCloudCache(snapshot,null,()=>user?.id===owner&&revision===localRevision);
+        if(cached===null||user?.id!==owner||revision!==localRevision)return;
+        localCacheWarning=!cached;
+        data=snapshot;
       }
-      cacheOwner(owner);
+      if(!localCacheWarning)cacheOwner(owner);
       localDirty = false;
       contentDirty = false;
       synced = true;
       cloudError = '';
       if (changed && ['home', 'history', 'patterns','sprint','learned','life','framework'].includes(ui.page)) draw();
       else refreshCloudStatus();
-      if (explicit) toast('✓ 云端同步成功');
+      if (explicit) toast(localCacheWarning?'✓ 云端同步成功；本机缓存不足，请保持联网':'✓ 云端同步成功');
       return;
     }
     throw new Error('另一台设备正在同步，请稍后重试');
@@ -4174,15 +4244,23 @@ async function cloudLoad(explicit=false){
       (data.practiceLog || sameSnapshot(data.reviews, incoming.reviews)) &&
       sameSnapshot({...data, reviews:null, practiceLog:null, practiceCheckpoint:null, priorityRecall:null},
         {...incoming, reviews:null, practiceLog:null, practiceCheckpoint:null, priorityRecall:null});
-    if (!onlyPracticeChanged && !sameSnapshot(data, blank())) saveRecoveryCopy(data);
-    saveLocal(incoming);
-    data = incoming;
+    const revision=localRevision;
+    const recovery=!onlyPracticeChanged&&!sameSnapshot(data,blank())?data:null;
+    const cached=await persistCloudCache(incoming,recovery,()=>user?.id===owner&&revision===localRevision);
+    if(cached===null||user?.id!==owner||revision!==localRevision)return;
+    localCacheWarning=!cached;
+    data=incoming;
+   }else if(localCacheWarning){
+    const revision=localRevision;
+    const cached=await persistCloudCache(incoming,null,()=>user?.id===owner&&revision===localRevision);
+    if(cached===null||user?.id!==owner||revision!==localRevision)return;
+    localCacheWarning=!cached;
    }
-   cacheOwner(owner);
+   if(!localCacheWarning)cacheOwner(owner);
    localRevision++;
    localDirty=uploadPractice;contentDirty=false;synced=true;cloudError='';draw();
    if(uploadPractice)await cloudSave();
-   if(explicit)toast('✓ 已加载云端资料');
+   if(explicit)toast(localCacheWarning?'✓ 已加载云端资料；本机缓存不足，请保持联网':'✓ 已加载云端资料');
   }else if(data.essays.length || data.practiceLog || data.practiceCheckpoint || Object.keys(priorityRecallMap(data)).length){await cloudSave(true)}
   else{synced=true;cloudError='';draw()}
  }catch(e){if(user?.id===owner)reportCloudError('同步失败',e)}
