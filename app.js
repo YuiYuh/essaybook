@@ -2835,7 +2835,9 @@ function sprintRowsHTML(cards,page) {
   const rows=cards.map((card,i)=>({...card,displayRank:i+1})).filter(({phrase})=>
     terms.every(t=>normalizeSearch(phrase.en+' '+phrase.zh).includes(t)));
   if(!rows.length)return '<div class="sprint-empty">'+(terms.length?'没有找到匹配的句子。':page==='sprint'?'待背清单已空，可以去全部好句添加。':page==='learned'?'还没有已背诵的句子。':'暂无好句，请登录同步或导入资料。')+'</div>';
-  return rows.map(({phrase,state,displayRank})=>{
+  return rows.map(({phrase,ids,state,displayRank})=>{
+    const favorite=ids.some(id=>data.favorites.includes(id));
+    const favoriteButton=`<button type="button" class="btn sprint-action ${favorite?'soft':'ghost'}" data-action="sprint:favorite:${esc(phrase.id)}" aria-pressed="${favorite}">${favorite?'★ 已收藏':'☆ 收藏'}</button>`;
     const action=(label,cmd,cls='')=>`<button type="button" class="btn sprint-action ${cls}" data-action="sprint:${cmd}:${esc(phrase.id)}">${label}</button>`;
     const actions=state==='learned'?action('重新背诵','queue','ghost'):state==='sprint'?
       action('已背会','learn','soft'):` ${action('加入待背','queue','ghost')}${action('已背会','learn','soft')}`;
@@ -2845,7 +2847,7 @@ function sprintRowsHTML(cards,page) {
     const revealButton=page==='sprint'&&!ui.sprintRevealAll?action(reveal?'隐藏英文':'显示英文','reveal','ghost'):'';
     return `<article class="sprint-row"><span class="sprint-number">${String(displayRank).padStart(2,'0')}</span>
       <div class="sprint-copy">${page==='sprint'?`<p class="sprint-zh recall-prompt">${esc(phrase.zh)}</p>${answer}`:`${answer}<p class="sprint-zh">${esc(phrase.zh)}</p>`}
-        <div class="sprint-actions">${status}${revealButton}${actions}</div>
+        <div class="sprint-actions">${status}${revealButton}${favoriteButton}${actions}</div>
       </div></article>`;
   }).join('');
 }
@@ -2866,6 +2868,13 @@ function handleSprintAction(action) {
   const [,cmd,...parts]=action.split(':'),id=parts.join(':');
   if(cmd==='toggleAll'){ui.sprintRevealAll=!ui.sprintRevealAll;ui.sprintRevealed.clear();return redrawAtScroll();}
   if(cmd==='reveal'){if(ui.sprintRevealed.has(id))ui.sprintRevealed.delete(id);else ui.sprintRevealed.add(id);return updateSprintRows();}
+  if(cmd==='favorite'){
+    const card=getSprintCards().find(c=>c.ids.includes(id));
+    if(!card)return;
+    const favorite=card.ids.some(id=>data.favorites.includes(id));
+    data.favorites=favorite?data.favorites.filter(id=>!card.ids.includes(id)):[...data.favorites,card.phrase.id];
+    save();updateSprintRows();toast(favorite?'已取消收藏':'已加入我的收藏');return;
+  }
   if(!['queue','learn'].includes(cmd))return;
   ui.sprintRevealed.delete(id);
   const card=getSprintCards().find(c=>c.ids.includes(id));
